@@ -1,5 +1,6 @@
 package com.paisamitra.biller.jms;
 
+import com.paisamitra.biller.metrics.BillerMetrics;
 import com.paisamitra.biller.payment.PaymentStore;
 import com.paisamitra.common.events.BillerDispatchMessage;
 import com.paisamitra.common.events.JmsQueues;
@@ -20,15 +21,18 @@ public class DlqListener {
 
     private final PaymentStore store;
     private final ResultPublisher results;
+    private final BillerMetrics metrics;
 
-    public DlqListener(PaymentStore store, ResultPublisher results) {
+    public DlqListener(PaymentStore store, ResultPublisher results, BillerMetrics metrics) {
         this.store = store;
         this.results = results;
+        this.metrics = metrics;
     }
 
     @JmsListener(destination = JmsQueues.BILLER_DISPATCH_DLQ)
     public void onDeadLetter(BillerDispatchMessage message) {
         log.error("Dispatch {} dead-lettered after all retries: marking UNKNOWN + stuck for ops", message.reference());
+        metrics.deadLettered();
         store.markDeadLettered(message).ifPresent(results::publish);
     }
 }

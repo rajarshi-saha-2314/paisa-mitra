@@ -110,6 +110,14 @@ class NotificationFlowIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired JsonMapper json;
     @Autowired MockMvc mvc;
+    @Autowired io.micrometer.core.instrument.MeterRegistry registry;
+
+    @Test
+    void reportsEveryDeadLetterQueueDepthFromSqs() {
+        for (String dlq : new String[]{"notify-sms-dlq", "notify-push-dlq", "audit-log-dlq", "low-float-alerts-dlq"}) {
+            assertThat(registry.get("paisamitra.sqs.dlq.depth").tag("queue", dlq).gauge().value()).as(dlq).isEqualTo(0.0);
+        }
+    }
 
     private final SnsClient sns = LocalStackWithTopology.sns(LOCALSTACK);
 

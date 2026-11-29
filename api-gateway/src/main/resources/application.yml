@@ -16,7 +16,17 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
+  # The gateway is the one service on the internet (ngrok -> :8080). Actuator lives on a separate,
+  # unpublished port so metrics and health details are reachable only on the Docker network.
+  server:
+    port: ${MANAGEMENT_PORT:8079}
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # latency buckets for the Grafana p95 panel
 
 paisamitra:
   gateway:

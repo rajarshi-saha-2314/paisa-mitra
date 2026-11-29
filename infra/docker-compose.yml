@@ -271,7 +271,7 @@ services:
       settlement-service: { condition: service_healthy }
       mock-billers: { condition: service_healthy }
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8079/actuator/health | grep -q UP"]
       interval: 5s
       timeout: 3s
       retries: 30

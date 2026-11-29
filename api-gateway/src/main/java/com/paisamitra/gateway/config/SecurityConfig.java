@@ -58,7 +58,7 @@ public class SecurityConfig {
                 .authorizeExchange(a -> a
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()   // CORS preflight
                         .pathMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
-                        .pathMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/actuator/health").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/actuator/health", "/actuator/prometheus").permitAll()
                         // Demo chaos controls proxy to mock-billers, which has no auth: the edge is the only check.
                         .pathMatchers("/api/v1/ops/**").hasAnyRole("OPS", "ADMIN")
                         .anyExchange().authenticated())

@@ -28,8 +28,11 @@ class BillerRetryAndDlqIT extends AbstractBillerIT {
         assertThat(payment(m.txnId())).containsEntry("status", "SUCCESS").containsEntry("attempts", 3);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired io.micrometer.core.instrument.MeterRegistry registry;
+
     @Test
     void permanentlyUnreachableBillerGoesToDlqThenSelfHealsViaThePoller() {
+        double deadBefore = registry.get("paisamitra.biller.dlq.received").counter().count();
         STUB.on("/dth/pay", call -> new Reply(503, "{\"error\":\"down\"}", 0));
         BillerDispatchMessage m = dispatch(BillerType.DTH, "1234567890");
 
@@ -38,6 +41,8 @@ class BillerRetryAndDlqIT extends AbstractBillerIT {
         assertThat(dead.status()).isEqualTo(Status.UNKNOWN);                          // DLQ → UNKNOWN, never guessed
         assertThat(STUB.calls("/dth/pay")).isEqualTo(5);                              // max-delivery-attempts
         assertThat(payment(m.txnId())).containsEntry("status", "UNKNOWN").containsEntry("stuck", true);
+        assertThat(registry.get("paisamitra.biller.dlq.received").counter().count()).isEqualTo(deadBefore + 1);
+        assertThat(registry.get("paisamitra.biller.payments.stuck").gauge().value()).isGreaterThanOrEqualTo(1);
 
         // Biller comes back and has no record of the payment → it was never paid → FAILED (ledger refunds).
         STUB.on("/dth/status/" + m.reference(), call -> Reply.ok("{\"status\":\"NOT_FOUND\"}"));

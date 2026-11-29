@@ -61,7 +61,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/actuator/health", "/actuator/prometheus").permitAll()
                         // URL-level role rules run BEFORE body validation, so unauthorised callers get 403,
                         // never a 400 that reveals the endpoint's validation rules. @PreAuthorize stays as a 2nd layer.
                         .requestMatchers(HttpMethod.POST, "/api/v1/agents").hasRole("ADMIN")

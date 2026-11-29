@@ -93,6 +93,7 @@ class GatewayIT {
         r.add("paisamitra.gateway.ledger-uri", () -> "http://localhost:" + LEDGER.port());
         r.add("paisamitra.gateway.cors-allowed-origins", () -> "http://localhost:5173");
         r.add("paisamitra.gateway.demo-chaos.enabled", () -> "true");
+        r.add("management.server.port", () -> "0");   // random private management port
         r.add("paisamitra.gateway.demo-chaos.mock-billers-uri", () -> "http://localhost:" + MOCK_BILLERS.port());
     }
 
@@ -184,6 +185,22 @@ class GatewayIT {
                     .exchange().expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("ACCESS_DENIED");
         }
         web.get().uri("/api/v1/ops/chaos").exchange().expectStatus().isUnauthorized();
+    }
+
+    @org.springframework.beans.factory.annotation.Value("${local.management.port}") int managementPort;
+
+    @Test
+    void actuatorIsOnlyOnThePrivateManagementPortNeverOnThePublicOne() {
+        String admin = "Bearer " + token("a", "ADMIN");
+        for (String path : new String[]{"/actuator/prometheus", "/actuator/health", "/actuator/env"}) {
+            web.get().uri(path).header(HttpHeaders.AUTHORIZATION, admin).exchange()
+                    .expectStatus().isNotFound();   // :8080 is what ngrok publishes: no actuator there, even for ADMIN
+        }
+        WebTestClient management = WebTestClient.bindToServer().baseUrl("http://localhost:" + managementPort).build();
+        management.get().uri("/actuator/health").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.status").isEqualTo("UP");
+        management.get().uri("/actuator/env").exchange()   // not exposed (and unauthenticated callers are refused first)
+                .expectStatus().value(s -> assertThat(s).isIn(401, 404));
     }
 
     @Test

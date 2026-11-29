@@ -1,5 +1,6 @@
 package com.paisamitra.ledger.txn;
 
+import com.paisamitra.ledger.metrics.LedgerMetrics;
 import com.paisamitra.common.error.ErrorCode;
 import com.paisamitra.common.error.PaisaMitraException;
 import com.paisamitra.ledger.events.LedgerEvents;
@@ -45,11 +46,13 @@ public class TxnStateMachine {
     private final TxnStateHistoryRepository history;
     private final LedgerEvents events;
     private final Clock clock;
+    private final LedgerMetrics metrics;
 
-    public TxnStateMachine(TxnStateHistoryRepository history, LedgerEvents events, Clock clock) {
+    public TxnStateMachine(TxnStateHistoryRepository history, LedgerEvents events, Clock clock, LedgerMetrics metrics) {
         this.history = history;
         this.events = events;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     public static boolean isAllowed(TxnType type, TxnState from, TxnState to) {
@@ -72,6 +75,10 @@ public class TxnStateMachine {
         // Single choke point: every finished transaction announces itself, no service can forget to.
         if (to == COMPLETED || to == REVERSED) {
             events.transactionFinished(txn, to);
+        }
+        // Count once, at the END state: a bill pay's FAILED is only a step on the way to REVERSED.
+        if (ALLOWED.getOrDefault(txn.getType(), Map.of()).getOrDefault(to, Set.of()).isEmpty()) {
+            metrics.finished(txn.getType(), to);
         }
     }
 }

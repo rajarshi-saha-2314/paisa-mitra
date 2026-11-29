@@ -37,4 +37,8 @@ public interface BillerPaymentRepository extends JpaRepository<BillerPayment, UU
     List<BillerPayment> findByStatusOrderByCreatedAtDesc(PaymentStatus status, Pageable pageable);
 
     List<BillerPayment> findByStuckTrueOrderByCreatedAtDesc(Pageable pageable);
+
+    long countByStatus(PaymentStatus status);
+
+    long countByStuckTrue();
 }
