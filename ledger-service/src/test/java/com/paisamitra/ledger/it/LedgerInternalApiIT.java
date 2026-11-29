@@ -129,6 +129,17 @@ class LedgerInternalApiIT extends AbstractLedgerIT {
     }
 
     @Test
+    void billerPayablesArePerBillerOnlyTheSharedSystemAccountIsGoneForGood() {
+        assertThat(jdbc.queryForObject("""
+                select count(*) from accounts where account_type = 'BILLER_PAYABLE'
+                and owner_id = '00000000-0000-0000-0000-000000000000'""", Long.class)).isZero();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("""
+                        insert into accounts (id, account_type, owner_id, normal_sign, allow_negative)
+                        values (gen_random_uuid(), 'BILLER_PAYABLE', '00000000-0000-0000-0000-000000000000', -1, false)"""))
+                .hasMessageContaining("biller_payable_is_per_biller");
+    }
+
+    @Test
     void internalEndpointsRequireTheToken() throws Exception {
         mvc.perform(get("/internal/v1/commission-payables")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_INTERNAL_TOKEN"));

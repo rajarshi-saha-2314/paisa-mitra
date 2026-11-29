@@ -15,7 +15,7 @@ Each account type has a **normal side**. The displayed balance is `signedBalance
 | `CUSTOMER_WALLET` | Liability: e-money owed to the customer | Credit | customer | **No** |
 | `BANK_SETTLEMENT` | Asset: the platform's bank account | Debit | system | Yes |
 | `BILLER_SUSPENSE` | Liability: bill money awaiting the biller's outcome (Phase 4) | Credit | system | No |
-| `BILLER_PAYABLE` | Liability: owed to billers (Phase 4) | Credit | system | No |
+| `BILLER_PAYABLE` | Liability: owed to one biller (Phase 4). One account **per biller** (owner = UUID derived from the biller code); the shared system row seeded in V1 was removed in V4 and a CHECK forbids it | Credit | per biller | No |
 | `COMMISSION_EXPENSE` | Expense (Phase 4) | Debit | system | Yes |
 | `AGENT_COMMISSION_PAYABLE` | Liability (Phase 4) | Credit | agent | No |
 
