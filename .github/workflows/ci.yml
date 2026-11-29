@@ -38,3 +38,24 @@ jobs:
           name: jacoco-reports
           path: '**/target/site/jacoco/'
           if-no-files-found: ignore
+
+  web:
+    name: web-dashboard (typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web-dashboard
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web-dashboard/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
