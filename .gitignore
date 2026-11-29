@@ -50,3 +50,6 @@ desktop.ini
 
 # ---- Local infra data ----
 infra/**/data/
+
+# ---- Local secrets (JWT signing keys etc.) ----
+infra/secrets/

@@ -17,13 +17,19 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-paisamitra}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paisamitra}
       POSTGRES_DB: postgres
+      # One login role per service (created by postgres/init-db.sh); dev defaults, override in .env
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity}
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger}
+      BILLER_DB_PASSWORD: ${BILLER_DB_PASSWORD:-biller}
+      SETTLEMENT_DB_PASSWORD: ${SETTLEMENT_DB_PASSWORD:-settlement}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       # Postgres 18 images keep data under /var/lib/postgresql/<major>/docker,
       # so the volume mounts at /var/lib/postgresql (not .../data as in older versions).
       - pg-data:/var/lib/postgresql
-      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./postgres/init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
       interval: 5s
