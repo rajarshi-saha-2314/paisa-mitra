@@ -14,5 +14,20 @@
     <name>PaisaMitra :: common-lib</name>
     <description>Shared DTOs (paise money helpers), events, error codes, security constants</description>
 
-    <!-- Phase 0: empty module. Dependencies are added in the phase that builds this module. -->
+    <!--
+        Deliberately plain Java: no Spring dependency, so every service (and any future non-Spring
+        consumer) can use these types without dragging in a framework version.
+    -->
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>
