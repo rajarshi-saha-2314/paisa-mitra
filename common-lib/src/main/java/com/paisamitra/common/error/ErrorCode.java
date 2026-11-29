@@ -20,6 +20,11 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(405, "Method not allowed"),
     INTERNAL_ERROR(500, "Internal error"),
 
+    // ---- gateway ----
+    RATE_LIMITED(429, "Too many requests"),
+    UPSTREAM_UNAVAILABLE(503, "Service unavailable"),
+    UPSTREAM_TIMEOUT(504, "Service timed out"),
+
     // ---- auth / accounts ----
     INVALID_CREDENTIALS(401, "Invalid credentials"),
     INVALID_REFRESH_TOKEN(401, "Invalid refresh token"),

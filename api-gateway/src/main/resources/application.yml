@@ -1,0 +1,32 @@
+# api-gateway: the ONLY service exposed publicly (via ngrok in Phase 7). No secrets here.
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+paisamitra:
+  gateway:
+    identity-uri: ${IDENTITY_URI:http://localhost:8081}
+    ledger-uri: ${LEDGER_URI:http://localhost:8082}
+    jwt-issuer: paisamitra-identity
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    user-rate:
+      replenish-rate: 10
+      burst-capacity: 20
+    auth-rate:
+      replenish-rate: 1
+      burst-capacity: 10
