@@ -17,6 +17,7 @@ public record GatewayProperties(
         @NotBlank String ledgerUri,
         @NotBlank String billerUri,
         @NotBlank String notificationUri,
+        @NotBlank String settlementUri,
         @NotBlank String jwtIssuer,
         @NotEmpty List<String> corsAllowedOrigins,
         @Valid @NotNull Rate userRate,

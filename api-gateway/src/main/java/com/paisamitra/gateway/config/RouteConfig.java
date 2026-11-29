@@ -15,7 +15,7 @@ import static org.springframework.cloud.gateway.support.RouteMetadataUtils.RESPO
 
 /**
  * The public API surface. Anything not listed here is a 404, and /internal/** is additionally denied up front
- * by InternalPathDenyFilter. Phase 6 adds the settlement route.
+ * by InternalPathDenyFilter.
  */
 @Configuration
 public class RouteConfig {
@@ -59,6 +59,11 @@ public class RouteConfig {
                         .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
                         .metadata(RESPONSE_TIMEOUT_ATTR, RESPONSE_TIMEOUT_MS)
                         .uri(props.notificationUri()))
+                .route("settlement", r -> r.path("/api/v1/settlement/**")
+                        .filters(f -> f.filter(userLimit))
+                        .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
+                        .metadata(RESPONSE_TIMEOUT_ATTR, 60_000)   // manual batch runs can take a while
+                        .uri(props.settlementUri()))
                 .build();
     }
 }
