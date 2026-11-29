@@ -1,0 +1,94 @@
+# PaisaMitra local infrastructure.
+# Phase 0: infra only (Postgres, Redis, Artemis, LocalStack). Services are added as they are built.
+#
+# Start:  make up      (or: docker compose -f infra/docker-compose.yml up -d --wait)
+#
+# All host ports are bound to 127.0.0.1, so nothing here is reachable from your LAN.
+# The only thing ever exposed publicly is api-gateway:8080, via ngrok (Phase 7).
+
+name: paisamitra
+
+services:
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: pm-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paisamitra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paisamitra}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<major>/docker,
+      # so the volume mounts at /var/lib/postgresql (not .../data as in older versions).
+      - pg-data:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.12-alpine
+    container_name: pm-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  artemis:
+    image: apache/activemq-artemis:2.44.0-alpine
+    container_name: pm-artemis
+    environment:
+      ARTEMIS_USER: ${ARTEMIS_USER:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:-artemis}
+      ANONYMOUS_LOGIN: "false"
+    ports:
+      - "127.0.0.1:61616:61616"   # JMS (CORE protocol)
+      - "127.0.0.1:8161:8161"     # web console
+    volumes:
+      # The image creates a broker instance on a container's first start, then copies etc-override/* over
+      # the generated config. That copy happens ONLY at instance creation, so there is deliberately no
+      # data volume: a persisted instance would silently ignore later broker.xml edits.
+      # Trade-off: queued messages survive stop/start but not container re-creation. Fine locally,
+      # because Postgres (not the broker) is the source of truth for transaction state.
+      - ./artemis/broker.xml:/var/lib/artemis-instance/etc-override/broker.xml:ro
+    healthcheck:
+      # Healthy once the broker accepts TCP connections on the JMS port
+      test: ["CMD-SHELL", "nc -z localhost 61616 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  localstack:
+    # Pinned: the last community image that runs WITHOUT a LocalStack auth token.
+    # (Newer images need an account token since March 2026.) Don't bump without discussion.
+    image: localstack/localstack:4.14.0
+    container_name: pm-localstack
+    environment:
+      SERVICES: sns,sqs
+      AWS_DEFAULT_REGION: ${AWS_REGION:-ap-south-1}
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      # Scripts in ready.d run once LocalStack is up; this one creates topics, queues, subscriptions
+      - ./localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      # Healthy only after the init script has finished (the "ready" stage completed)
+      test: ["CMD-SHELL", "curl -fs http://localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  pg-data:
+  redis-data:
