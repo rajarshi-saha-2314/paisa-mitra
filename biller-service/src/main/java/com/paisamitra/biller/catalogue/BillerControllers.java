@@ -71,6 +71,12 @@ public final class BillerControllers {
             this.billers = billers;
         }
 
+        /** settlement-service: which billers to reconcile each night. */
+        @GetMapping("/internal/v1/billers")
+        public List<BillerView> all() {
+            return billers.activeBillers();
+        }
+
         @GetMapping("/internal/v1/billers/{code}")
         public BillerView get(@PathVariable String code) {
             return billers.get(code);
