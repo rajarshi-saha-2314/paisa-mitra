@@ -1,0 +1,8 @@
+# `dev` profile: local defaults (must match identity-service's dev values).
+#   ./mvnw -pl ledger-service spring-boot:run -Dspring-boot.run.profiles=dev
+spring:
+  datasource:
+    password: ${LEDGER_DB_PASSWORD:ledger}
+paisamitra:
+  identity:
+    internal-api-token: ${INTERNAL_API_TOKEN:dev-internal-token}

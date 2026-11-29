@@ -1,0 +1,53 @@
+# ledger-service: base configuration. Secrets have no defaults outside the dev/test profiles.
+spring:
+  application:
+    name: ledger-service
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/ledger_db
+    username: ledger_svc
+    password: ${LEDGER_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8082
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+paisamitra:
+  identity:
+    base-url: ${IDENTITY_BASE_URL:http://localhost:8081}
+    internal-api-token: ${INTERNAL_API_TOKEN}
+    jwt-issuer: paisamitra-identity
+  idempotency:
+    in-progress-ttl: 60s       # short: if we crash mid-request the key frees itself quickly
+    completed-ttl: 24h
+  optimistic-lock:
+    max-attempts: 3
+
+# Hibernate flushes UPDATEs sorted by primary key, so concurrent transactions touching the same accounts
+# always lock rows in the same order: no deadlocks (see docs/ledger-design.md section 5).
+---
+spring:
+  jpa:
+    properties:
+      hibernate:
+        order_updates: true
+        order_inserts: true

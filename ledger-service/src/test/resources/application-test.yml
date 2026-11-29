@@ -1,0 +1,6 @@
+# `test` profile: DB/Redis from Testcontainers; identity-service replaced by FakeIdentityClient;
+# JWTs signed by a test key (TestJwt). Explicit values so a local .env can't affect tests.
+paisamitra:
+  identity:
+    base-url: http://localhost:1
+    internal-api-token: test-internal-token
