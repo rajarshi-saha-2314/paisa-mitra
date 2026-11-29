@@ -52,6 +52,11 @@ public enum ErrorCode {
     CONCURRENT_UPDATE(409, "Concurrent update, please retry"),
     IDENTITY_UNAVAILABLE(503, "Identity service unavailable"),
 
+    // ---- billers ----
+    BILLER_NOT_FOUND(404, "Biller not found"),
+    INVALID_ACCOUNT_REF(422, "Invalid account / consumer number"),
+    BILLER_SERVICE_UNAVAILABLE(503, "Biller service unavailable"),
+
     // ---- idempotency ----
     IDEMPOTENCY_KEY_REQUIRED(400, "Idempotency-Key header required"),
     IDEMPOTENCY_IN_PROGRESS(409, "Request with this Idempotency-Key is still in progress"),
