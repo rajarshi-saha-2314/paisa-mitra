@@ -105,6 +105,7 @@ Errors: `422 KYC_LIMIT_EXCEEDED` (with `limit` and `tier`), `422 CASH_OUT_REQUIR
 | POST | `/cash-outs` | AGENT | `{customerId, amountPaise}` → `202` txn (AWAITING_OTP); identity sends the OTP |
 | POST | `/cash-outs/{reference}/confirm` | AGENT (the same agent) | `{otp}` → `200` txn (COMPLETED) |
 | GET | `/agents/me/float` | AGENT | `{balancePaise}` |
+| GET | `/agents/me/commission?limit=50` | AGENT | `{accruedPaise, earnedThisMonthPaise, recent:[{reference, type, billerCode, amountPaise, at}]}`; read from the agent's AGENT_COMMISSION_PAYABLE entries: accruals `+`, monthly payouts `−`. Month = IST (Phase 7) |
 | GET | `/customers/me/wallet` | CUSTOMER | `{balancePaise, kycTier}` |
 | GET | `/transactions/{reference}` | the agent / customer involved, OPS, ADMIN | txn + state history |
 | GET | `/transactions?page=` | AGENT (own), CUSTOMER (own), OPS/ADMIN (all) | paged history |

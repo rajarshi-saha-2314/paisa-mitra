@@ -102,6 +102,33 @@ class LedgerInternalApiIT extends AbstractLedgerIT {
     }
 
     @Test
+    void agentSeesAccruedCommissionEarningsAndPayoutsOnlyForThemselves() throws Exception {
+        UUID agent = UUID.randomUUID();
+        topUps.topUp(OPS_USER, agent, 1_000_000);
+        String bill = completedBillPayment(agent, "BSES_DELHI", "1234567890", 199_900);   // +999
+        completedBillPayment(agent, "JIO_PREPAID", "9812345678", 19_900);                // +398 (2%)
+        getAs("/api/v1/ledger/agents/me/commission", agent, com.paisamitra.common.security.Role.AGENT)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accruedPaise").value(1_397))
+                .andExpect(jsonPath("$.earnedThisMonthPaise").value(1_397))
+                .andExpect(jsonPath("$.recent.length()").value(2))
+                .andExpect(jsonPath("$.recent[1].reference").value(bill))
+                .andExpect(jsonPath("$.recent[1].amountPaise").value(999));
+
+        internalPost("/internal/v1/commission-payouts",
+                "{\"agentId\":\"%s\",\"period\":\"2026-10\",\"amountPaise\":1397}".formatted(agent))
+                .andExpect(status().isCreated());
+
+        getAs("/api/v1/ledger/agents/me/commission", agent, com.paisamitra.common.security.Role.AGENT)
+                .andExpect(jsonPath("$.accruedPaise").value(0))
+                .andExpect(jsonPath("$.earnedThisMonthPaise").value(1_397))    // earnings, not net of payouts
+                .andExpect(jsonPath("$.recent[0].type").value("COMMISSION_PAYOUT"))
+                .andExpect(jsonPath("$.recent[0].amountPaise").value(-1_397));
+        getAs("/api/v1/ledger/agents/me/commission", UUID.randomUUID(), com.paisamitra.common.security.Role.OPS)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void internalEndpointsRequireTheToken() throws Exception {
         mvc.perform(get("/internal/v1/commission-payables")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_INTERNAL_TOKEN"));

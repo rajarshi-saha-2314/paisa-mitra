@@ -1,5 +1,6 @@
 package com.paisamitra.ledger.txn;
 
+import com.paisamitra.ledger.commission.AgentCommissionService;
 import com.paisamitra.common.security.JwtClaims;
 import com.paisamitra.common.security.Role;
 import com.paisamitra.ledger.account.AccountService;
@@ -45,11 +46,13 @@ public class LedgerController {
     private final AccountService accounts;
     private final IdentityClient identity;
     private final BillPayService billPay;
+    private final AgentCommissionService commissions;
 
     public LedgerController(FloatTopUpService topUps, CashInService cashIns, CashOutService cashOuts,
                             TxnQueryService queries, AccountService accounts, IdentityClient identity,
-                            BillPayService billPay) {
+                            BillPayService billPay, AgentCommissionService commissions) {
         this.billPay = billPay;
+        this.commissions = commissions;
         this.topUps = topUps;
         this.cashIns = cashIns;
         this.cashOuts = cashOuts;
@@ -95,6 +98,12 @@ public class LedgerController {
     @GetMapping("/agents/me/float")
     public BalanceResponse myFloat(@AuthenticationPrincipal Jwt jwt) {
         return new BalanceResponse(accounts.displayBalance(AccountType.AGENT_FLOAT, userId(jwt)));
+    }
+
+    @GetMapping("/agents/me/commission")
+    public AgentCommissionService.CommissionSummary myCommission(@AuthenticationPrincipal Jwt jwt,
+                                                                 @RequestParam(defaultValue = "50") int limit) {
+        return commissions.forAgent(userId(jwt), limit);
     }
 
     @GetMapping("/customers/me/wallet")

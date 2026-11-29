@@ -55,7 +55,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/ledger/float-topups").hasAnyRole("OPS", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/ledger/cash-ins", "/api/v1/ledger/cash-outs",
                                 "/api/v1/ledger/cash-outs/*/confirm", "/api/v1/ledger/bill-payments").hasRole("AGENT")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/ledger/agents/me/float").hasRole("AGENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ledger/agents/me/float", "/api/v1/ledger/agents/me/commission")
+                                .hasRole("AGENT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/ledger/customers/me/wallet").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
