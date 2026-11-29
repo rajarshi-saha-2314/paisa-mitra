@@ -72,4 +72,28 @@ class MockBillersTest {
         Thread.sleep(400);
         mvc.perform(get("/recharge/status/T1")).andExpect(jsonPath("$.status").value("SUCCESS"));
     }
+
+    @Test
+    void dailyReportListsTodaysSuccessesWithDeterministicInjectedMismatches(
+            @Autowired com.paisamitra.mockbiller.report.DailyReportGenerator reports) throws Exception {
+        reports.configure(com.paisamitra.mockbiller.report.DailyReportGenerator.ReportConfig.CLEAN);
+        for (int i = 0; i < 20; i++) {
+            mvc.perform(post("/electricity/pay").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"consumerNumber\":\"1234567890\",\"amountPaise\":10000,\"clientRef\":\"RPT-" + i + "\"}"));
+        }
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString();
+        String clean = mvc.perform(get("/electricity/reports/daily").param("date", today))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(clean).startsWith("biller_txn_id,reference,account_ref,amount_paise,status,paid_at");
+        long cleanRpt = clean.lines().filter(l -> l.contains(",RPT-")).count();
+        org.assertj.core.api.Assertions.assertThat(cleanRpt).isEqualTo(20);
+
+        reports.configure(new com.paisamitra.mockbiller.report.DailyReportGenerator.ReportConfig(0.3, 2, 0.2));
+        String dirty1 = mvc.perform(get("/electricity/reports/daily").param("date", today)).andReturn().getResponse().getContentAsString();
+        String dirty2 = mvc.perform(get("/electricity/reports/daily").param("date", today)).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(dirty1).isEqualTo(dirty2);   // deterministic
+        org.assertj.core.api.Assertions.assertThat(dirty1.lines().filter(l -> l.contains(",RPT-")).count()).isLessThan(20);
+        org.assertj.core.api.Assertions.assertThat(dirty1.lines().filter(l -> l.contains("PHANTOM-")).count()).isEqualTo(2);
+        reports.configure(com.paisamitra.mockbiller.report.DailyReportGenerator.ReportConfig.CLEAN);
+    }
 }
