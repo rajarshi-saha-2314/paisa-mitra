@@ -1,0 +1,52 @@
+# ---- Secrets (NEVER commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# ---- Java / Maven ----
+target/
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+
+# Maven Wrapper: keep scripts + properties, ignore any downloaded jar
+.mvn/wrapper/maven-wrapper.jar
+
+# ---- IDEs ----
+.idea/
+*.iml
+*.iws
+.vscode/*
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+out/
+
+# ---- Node / web / mobile ----
+node_modules/
+dist/
+build/
+.vite/
+.vercel/
+.expo/
+web-build/
+*.apk
+*.aab
+npm-debug.log*
+yarn-error.log*
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Local infra data ----
+infra/**/data/
