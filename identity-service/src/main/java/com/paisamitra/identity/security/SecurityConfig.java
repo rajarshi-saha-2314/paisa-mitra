@@ -67,6 +67,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/agents").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/customers", "/api/v1/customers/*/kyc/biometric")
                         .hasRole("AGENT")
+                        .requestMatchers("/api/v1/me/preferences").hasRole("CUSTOMER")
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o

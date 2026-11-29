@@ -94,6 +94,13 @@ public class CustomerProfile {
         this.mpinSetAt = at;
     }
 
+    public void changePreferredLanguage(Language language) {
+        if (language == null) {
+            throw new IllegalArgumentException("language is required");
+        }
+        this.preferredLanguage = language;
+    }
+
     public void blockMpin() {
         this.mpinStatus = MpinStatus.BLOCKED;
     }

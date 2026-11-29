@@ -223,6 +223,39 @@ class AuthAndCustomerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void customerChangesOwnSmsLanguageAndNotificationServiceSeesIt() throws Exception {
+        Agent agent = newAgent();
+        Customer c = onboardCustomer(agent);
+        postJson("/api/v1/auth/customer/mpin",
+                "{\"phone\":\"%s\",\"otp\":\"%s\",\"newMpin\":\"4829\"}".formatted(c.phone(), sms.lastOtp(c.phone())), null)
+                .andExpect(status().isNoContent());
+        String token = json(postJson("/api/v1/auth/customer/login",
+                "{\"phone\":\"%s\",\"mpin\":\"4829\"}".formatted(c.phone()), null), "$.accessToken");
+        var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/me/preferences");
+        var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/preferences")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON);
+
+        mvc.perform(get.header("Authorization", "Bearer " + token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.preferredLanguage").value("HI"));   // the default
+        for (int i = 0; i < 2; i++) {   // a replay from the app's offline queue changes nothing
+            mvc.perform(put.header("Authorization", "Bearer " + token).content("{\"preferredLanguage\":\"EN\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.preferredLanguage").value("EN"));
+        }
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/internal/v1/customers/" + c.id() + "/contact").header("X-Internal-Token", INTERNAL_TOKEN))
+                .andExpect(jsonPath("$.preferredLanguage").value("EN"));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/preferences")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + token).content("{\"preferredLanguage\":\"FR\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/preferences")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + agent.token()).content("{\"preferredLanguage\":\"EN\"}"))
+                .andExpect(status().isForbidden());   // agents can't change a customer's settings
+    }
+
+    @Test
     void contactEndpointGivesNotificationServicePhoneAndLanguage() throws Exception {
         Agent agent = newAgent();
         Customer defaulted = onboardCustomer(agent);   // no language given -> Hindi
