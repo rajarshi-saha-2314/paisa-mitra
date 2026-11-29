@@ -1,0 +1,5 @@
+# `test` profile: DB from Testcontainers; ledger, biller-service and biller reports served by an in-test stub.
+paisamitra:
+  internal-api-token: test-internal-token
+  scheduler:
+    enabled: false

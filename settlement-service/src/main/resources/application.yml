@@ -1,0 +1,41 @@
+# settlement-service: base configuration. Secrets have no defaults outside the dev/test profiles.
+spring:
+  application:
+    name: settlement-service
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/settlement_db
+    username: settlement_svc
+    password: ${SETTLEMENT_DB_PASSWORD}
+  batch:
+    job:
+      enabled: false              # never auto-run jobs at startup; they're started by cron or ops
+    jdbc:
+      initialize-schema: never    # Flyway V1 owns the Batch schema
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8084
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+paisamitra:
+  services:
+    ledger: ${LEDGER_BASE_URL:http://localhost:8082}
+    biller: ${BILLER_BASE_URL:http://localhost:8083}
+    biller-reports: ${MOCK_BILLERS_URL:http://localhost:8090}
+  identity:
+    base-url: ${IDENTITY_BASE_URL:http://localhost:8081}
+    jwt-issuer: paisamitra-identity
+  internal-api-token: ${INTERNAL_API_TOKEN}
+  scheduler:
+    enabled: true
