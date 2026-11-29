@@ -51,6 +51,7 @@ public class MessageTemplates {
             case "FLOAT_TOPUP" -> "Float top-up of %s credited (%s)".formatted(amount, e.reference());
             case "CASH_IN" -> "Cash-in of %s completed (%s)".formatted(amount, e.reference());
             case "CASH_OUT" -> "Cash-out of %s completed (%s)".formatted(amount, e.reference());
+            case "COMMISSION_PAYOUT" -> "Commission of %s credited to your float (%s)".formatted(amount, e.reference());
             case "BILL_PAY" -> "REVERSED".equals(e.outcome())
                     ? "%s bill of %s FAILED: refunded to your float (%s)".formatted(e.billerCode(), amount, e.reference())
                     : "%s bill of %s paid (%s)".formatted(e.billerCode(), amount, e.reference());

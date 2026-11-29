@@ -42,6 +42,14 @@ class MessageTemplatesTest {
     }
 
     @Test
+    void commissionPayoutIsAnAgentPushAndSettlementHasNoCustomerSms() {
+        var payout = event("COMMISSION_PAYOUT", "COMPLETED", 1_499, null, null);
+        assertThat(templates.agentPush(payout)).isEqualTo("Commission of Rs 14.99 credited to your float (TXN-20261129-000042)");
+        assertThat(templates.customerSms(payout, Language.EN)).isEmpty();
+        assertThat(templates.customerSms(event("SETTLEMENT", "COMPLETED", 199_900, null, "BSES_DELHI"), Language.EN)).isEmpty();
+    }
+
+    @Test
     void floatTopUpIsAgentOnly() {
         var e = event("FLOAT_TOPUP", "COMPLETED", 1_000_000, null, null);
         assertThat(templates.customerSms(e, Language.EN)).isEmpty();

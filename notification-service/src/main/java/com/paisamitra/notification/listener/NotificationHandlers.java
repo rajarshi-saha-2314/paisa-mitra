@@ -68,6 +68,9 @@ public class NotificationHandlers {
     }
 
     public void agentPush(TxnCompletedEvent e) {
+        if (e.agentId() == null) {
+            return;   // biller settlements are platform-to-biller: no agent to notify (still audited)
+        }
         String text = templates.agentPush(e);
         if (!store.claim(e.eventId(), "PUSH", e.agentId().toString(), Language.EN.name(), text, e.reference(),
                 clock.instant())) {
