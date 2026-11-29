@@ -15,7 +15,7 @@ import static org.springframework.cloud.gateway.support.RouteMetadataUtils.RESPO
 
 /**
  * The public API surface. Anything not listed here is a 404, and /internal/** is additionally denied up front
- * by InternalPathDenyFilter. Later phases add biller / settlement / notification routes.
+ * by InternalPathDenyFilter. Later phases add settlement / notification routes.
  */
 @Configuration
 public class RouteConfig {
@@ -49,6 +49,11 @@ public class RouteConfig {
                         .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
                         .metadata(RESPONSE_TIMEOUT_ATTR, RESPONSE_TIMEOUT_MS)
                         .uri(props.ledgerUri()))
+                .route("biller", r -> r.path("/api/v1/billers", "/api/v1/billers/**")
+                        .filters(f -> f.filter(userLimit))
+                        .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
+                        .metadata(RESPONSE_TIMEOUT_ATTR, RESPONSE_TIMEOUT_MS)
+                        .uri(props.billerUri()))
                 .build();
     }
 }

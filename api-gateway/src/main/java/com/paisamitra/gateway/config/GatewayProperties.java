@@ -15,6 +15,7 @@ import java.util.List;
 public record GatewayProperties(
         @NotBlank String identityUri,
         @NotBlank String ledgerUri,
+        @NotBlank String billerUri,
         @NotBlank String jwtIssuer,
         @NotEmpty List<String> corsAllowedOrigins,
         @Valid @NotNull Rate userRate,
