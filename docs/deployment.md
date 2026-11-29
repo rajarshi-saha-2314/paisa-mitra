@@ -32,7 +32,8 @@ Log in as `admin` / your `ADMIN_BOOTSTRAP_PASSWORD` for the ops pages. To use th
    make up-all
    make tunnel          # runs the pinned ngrok/ngrok container, profile "tunnel"
    ```
-4. Check it: `curl https://$NGROK_DOMAIN/actuator/health` should return `{"status":"UP"}`. ngrok's inspector runs at http://localhost:4040.
+4. Check it: `curl -H 'ngrok-skip-browser-warning: true' https://$NGROK_DOMAIN/.well-known/jwks.json` should return the public signing key. ngrok's inspector runs at http://localhost:4040.
+   Actuator (health, metrics) is deliberately **not** on the public port: the gateway serves it on its private management port 8079, which only Docker's healthcheck and Prometheus can reach.
 
 ## 3. Vercel (one-time setup)
 
