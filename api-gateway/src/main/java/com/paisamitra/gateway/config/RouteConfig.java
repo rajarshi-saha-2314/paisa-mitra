@@ -38,7 +38,7 @@ public class RouteConfig {
                         .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
                         .metadata(RESPONSE_TIMEOUT_ATTR, RESPONSE_TIMEOUT_MS)
                         .uri(props.identityUri()))
-                .route("identity", r -> r.path("/api/v1/me", "/api/v1/agents/**", "/api/v1/customers/**",
+                .route("identity", r -> r.path("/api/v1/me", "/api/v1/me/**", "/api/v1/agents/**", "/api/v1/customers/**",
                                 "/.well-known/jwks.json")
                         .filters(f -> f.filter(userLimit))
                         .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
