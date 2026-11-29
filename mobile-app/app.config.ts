@@ -8,6 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'PaisaMitra',
   slug: 'paisamitra-customer',
+  owner: 'rajarshi-saha-2314',
   scheme: 'paisamitra',
   version: '1.0.0',
   orientation: 'portrait',
@@ -34,8 +35,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   extra: {
     eas: {
-      // Filled in by `eas init` (the project id is an identifier, not a secret).
-      projectId: process.env.EAS_PROJECT_ID,
+      // From `eas init` (an identifier, not a secret).
+      projectId: '308f5399-9ef4-477a-806a-9d7d28854413',
     },
   },
 });
