@@ -59,7 +59,13 @@ class BillerReconJobIT extends AbstractSettlementIT {
         assertThat(exceptions()).extracting(e -> e.get("reference") + ":" + e.get("type"))
                 .containsExactly("PHANTOM-1:MISSING_OURS", "R2:AMOUNT_MISMATCH", "R3:MISSING_THEIRS");
         assertThat(exceptions().get(1)).containsEntry("our_amount_paise", 20_000L).containsEntry("their_amount_paise", 25_000L);
+        // The ops gauge reports exactly what is OPEN (other tests may already have resolved some on this date).
+        assertThat(registry.get("paisamitra.recon.exceptions.open").gauge().value()).isEqualTo(
+                jdbc.queryForObject("select count(*) from recon_exceptions where status = 'OPEN'", Long.class).doubleValue())
+                .isGreaterThanOrEqualTo(2);
     }
+
+    @org.springframework.beans.factory.annotation.Autowired io.micrometer.core.instrument.MeterRegistry registry;
 
     @Test
     void rerunsAreIdempotentAndResolvedExceptionsStayResolved() throws Exception {
@@ -83,6 +89,46 @@ class BillerReconJobIT extends AbstractSettlementIT {
         mvc.perform(get("/api/v1/settlement/recon-exceptions").param("date", DAY.toString())
                         .header("Authorization", "Bearer " + token("OPS")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void crossMidnightPaymentsAreTimingDifferencesNotExceptionsAndArePaidOnTheBillersDay() {
+        LocalDate d1 = LocalDate.of(2026, 11, 23);
+        LocalDate d2 = d1.plusDays(1);
+        LocalDate d3 = d2.plusDays(1);
+        biller("BSES_DELHI", "ELECTRICITY");
+        ledgerHasOn("BSES_DELHI", d1, "P0", 10_000);     // we started it at 23:59 on the 23rd...
+        billerReportsOn("electricity", d1);               // ...and at the 23rd's recon the biller hasn't paid it yet
+        billerReportsOn("electricity", d2);
+        runner.reconcile(d1);
+        assertThat(exceptionTypes(d1)).containsExactly("P0:MISSING_THEIRS:OPEN");
+
+        ledgerHasOn("BSES_DELHI", d2, "A", 20_000);
+        ledgerHasOn("BSES_DELHI", d2, "N", 30_000);      // started 23:58 on the 24th, paid on the 25th
+        billerReportsOn("electricity", d2, row("A", 20_000), row("P0", 10_000));   // P0 paid at 00:01 on the 24th
+        billerReportsOn("electricity", d3, row("N", 30_000));
+
+        runner.reconcile(d2);
+
+        assertThat(jdbc.queryForList("select reference || ':' || result || ':' || coalesce(cast(matched_on as varchar), '-')"
+                + " from recon_items where business_date = ? order by reference", String.class, Date.valueOf(d2)))
+                .containsExactly("A:MATCHED:-", "N:CARRIED_OVER:2026-11-25", "P0:MATCHED:2026-11-23");
+        assertThat(exceptionTypes(d2)).isEmpty();                               // nothing for ops to chase
+        assertThat(jdbc.queryForObject("""
+                select status || ' / ' || resolution_note from recon_exceptions
+                where business_date = ? and reference = 'P0'""", String.class, Date.valueOf(d1)))
+                .startsWith("RESOLVED / Auto-resolved: paid after midnight");   // yesterday's false alarm cleared
+
+        runner.settle(d2);
+
+        // The biller's 24th: A + P0. N is paid with the 25th, when the biller's file and ours agree.
+        assertThat(STUB.settlementPosts).extracting(p -> p.get("billerCode") + "@" + p.get("businessDate") + "="
+                + p.get("amountPaise")).containsExactly("BSES_DELHI@2026-11-24=30000");
+    }
+
+    private List<String> exceptionTypes(LocalDate day) {
+        return jdbc.queryForList("select reference || ':' || type || ':' || status from recon_exceptions"
+                + " where business_date = ? order by reference", String.class, Date.valueOf(day));
     }
 
     @Test

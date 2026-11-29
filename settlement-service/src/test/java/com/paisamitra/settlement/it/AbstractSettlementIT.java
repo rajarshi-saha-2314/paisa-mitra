@@ -114,6 +114,9 @@ public abstract class AbstractSettlementIT {
         final List<Map<String, Object>> billers = new CopyOnWriteArrayList<>();
         final Map<String, List<Map<String, Object>>> ledgerBillPayments = new ConcurrentHashMap<>();   // biller -> rows
         final Map<String, String> reports = new ConcurrentHashMap<>();                                // type -> CSV
+        // Date-specific overrides (key "biller|yyyy-MM-dd" / "type|yyyy-MM-dd"); otherwise the lists above serve every day.
+        final Map<String, List<Map<String, Object>>> ledgerByDay = new ConcurrentHashMap<>();
+        final Map<String, String> reportsByDay = new ConcurrentHashMap<>();
         final List<Map<String, Object>> payables = new CopyOnWriteArrayList<>();
         final List<Map<String, Object>> settlementPosts = new CopyOnWriteArrayList<>();
         final List<Map<String, Object>> payoutPosts = new CopyOnWriteArrayList<>();
@@ -138,6 +141,8 @@ public abstract class AbstractSettlementIT {
             billers.clear();
             ledgerBillPayments.clear();
             reports.clear();
+            ledgerByDay.clear();
+            reportsByDay.clear();
             payables.clear();
             settlementPosts.clear();
             payoutPosts.clear();
@@ -157,12 +162,15 @@ public abstract class AbstractSettlementIT {
                 if (path.equals("/internal/v1/billers")) {
                     send(ex, 200, "application/json", json.writeValueAsString(billers));
                 } else if (path.equals("/internal/v1/bill-payments")) {
-                    send(ex, 200, "application/json",
-                            json.writeValueAsString(ledgerBillPayments.getOrDefault(q.get("billerCode"), List.of())));
+                    String dayKey = q.get("billerCode") + "|" + q.get("date");
+                    send(ex, 200, "application/json", json.writeValueAsString(ledgerByDay.containsKey(dayKey)
+                            ? ledgerByDay.get(dayKey) : ledgerBillPayments.getOrDefault(q.get("billerCode"), List.of())));
                 } else if (path.endsWith("/reports/daily")) {
                     String type = path.split("/")[1];
-                    send(ex, 200, "text/csv", reports.getOrDefault(type,
-                            "biller_txn_id,reference,account_ref,amount_paise,status,paid_at\n"));
+                    String empty = "biller_txn_id,reference,account_ref,amount_paise,status,paid_at\n";
+                    String dayKey = type + "|" + q.get("date");
+                    send(ex, 200, "text/csv", reportsByDay.containsKey(dayKey) ? reportsByDay.get(dayKey)
+                            : reports.getOrDefault(type, empty));
                 } else if (path.equals("/internal/v1/commission-payables")) {
                     send(ex, 200, "application/json", json.writeValueAsString(payables));
                 } else if (path.equals("/internal/v1/settlements") || path.equals("/internal/v1/commission-payouts")) {
@@ -211,6 +219,22 @@ public abstract class AbstractSettlementIT {
             csv.append(row).append('\n');
         }
         STUB.reports.put(type, csv.toString());
+    }
+
+    /** Our completed bill payments for one specific day only (overrides {@link #ledgerHas} for that day). */
+    protected static void ledgerHasOn(String biller, java.time.LocalDate day, String reference, long amountPaise) {
+        STUB.ledgerByDay.computeIfAbsent(biller + "|" + day, k -> new CopyOnWriteArrayList<>())
+                .add(Map.of("reference", reference, "accountRef", "1234567890", "amountPaise", amountPaise,
+                        "initiatedAt", Instant.now().toString()));
+    }
+
+    /** The biller's file for one specific day (overrides {@link #billerReports} for that day). */
+    protected static void billerReportsOn(String type, java.time.LocalDate day, String... rows) {
+        StringBuilder csv = new StringBuilder("biller_txn_id,reference,account_ref,amount_paise,status,paid_at\n");
+        for (String row : rows) {
+            csv.append(row).append('\n');
+        }
+        STUB.reportsByDay.put(type + "|" + day, csv.toString());
     }
 
     /** CSV row: reference + amount (other columns filler). */
