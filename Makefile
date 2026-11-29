@@ -9,7 +9,7 @@ COMPOSE      := docker compose -f $(COMPOSE_FILE) $(ENV_FILE)
 MVNW         := ./mvnw
 
 .DEFAULT_GOAL := help
-.PHONY: help up up-all down restart ps logs clean build test verify
+.PHONY: help up up-all down restart ps logs clean build test verify tunnel web
 
 help:  ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -20,8 +20,17 @@ up:  ## Start infra and wait until every container is healthy
 up-all: build  ## Build JARs + images, start infra AND services (gateway on http://localhost:8080)
 	$(COMPOSE) --profile app up -d --build --wait
 
+tunnel:  ## Expose ONLY the gateway on your ngrok static domain (needs NGROK_AUTHTOKEN + NGROK_DOMAIN in .env)
+	@test -f .env && grep -q '^NGROK_AUTHTOKEN=.' .env && grep -q '^NGROK_DOMAIN=.' .env \
+		|| { echo "Set NGROK_AUTHTOKEN and NGROK_DOMAIN in .env first (see .env.example)"; exit 1; }
+	$(COMPOSE) --profile app --profile tunnel up -d --wait ngrok
+	@echo "Gateway is public at https://$$(grep '^NGROK_DOMAIN=' .env | cut -d= -f2)"
+
+web:  ## Run the web dashboard locally (http://localhost:5173) against the local gateway
+	cd web-dashboard && npm ci && npm run dev
+
 down:  ## Stop everything (keeps data volumes)
-	$(COMPOSE) --profile app down
+	$(COMPOSE) --profile app --profile tunnel down
 
 restart: down up  ## Restart infra
 
@@ -32,7 +41,7 @@ logs:  ## Follow infra logs
 	$(COMPOSE) logs -f
 
 clean:  ## Stop infra AND delete data volumes (fresh DBs, queues, topics)
-	$(COMPOSE) --profile app down -v
+	$(COMPOSE) --profile app --profile tunnel down -v
 
 build:  ## Compile and package all modules, skipping tests
 	$(MVNW) -B -DskipTests package
