@@ -37,6 +37,21 @@ public enum ErrorCode {
     ALREADY_FULL_KYC(409, "Customer already has full KYC"),
     BIOMETRIC_MISMATCH(422, "Biometric verification failed"),
 
+    // ---- ledger / transactions ----
+    INSUFFICIENT_FLOAT(422, "Insufficient agent float"),
+    INSUFFICIENT_BALANCE(422, "Insufficient wallet balance"),
+    KYC_LIMIT_EXCEEDED(422, "KYC limit exceeded"),
+    CASH_OUT_REQUIRES_FULL_KYC(422, "Cash-out requires full KYC"),
+    TXN_NOT_FOUND(404, "Transaction not found"),
+    TXN_INVALID_STATE(409, "Transaction is not in a valid state for this action"),
+    CONCURRENT_UPDATE(409, "Concurrent update, please retry"),
+    IDENTITY_UNAVAILABLE(503, "Identity service unavailable"),
+
+    // ---- idempotency ----
+    IDEMPOTENCY_KEY_REQUIRED(400, "Idempotency-Key header required"),
+    IDEMPOTENCY_IN_PROGRESS(409, "Request with this Idempotency-Key is still in progress"),
+    IDEMPOTENCY_KEY_REUSED(422, "Idempotency-Key reused with a different request"),
+
     // ---- OTP ----
     OTP_INVALID(422, "Invalid OTP"),
     OTP_ATTEMPTS_EXCEEDED(422, "Too many wrong OTP attempts"),
