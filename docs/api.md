@@ -17,6 +17,15 @@ Conventions for every service:
 - **Browsers** (web dashboard): CORS allows only the origins in `CORS_ALLOWED_ORIGINS`, with request headers `Authorization`, `Content-Type`, `Idempotency-Key`, `ngrok-skip-browser-warning`. The ngrok header stops ngrok's free tier from answering API calls with its HTML warning page.
 - Other services' endpoints: ledger in [ledger-design.md §9](ledger-design.md), billers in [billpay-design.md](billpay-design.md), deployment in [deployment.md](deployment.md).
 
+### Customer preferences (mobile app, Phase 8)
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/me/preferences` | CUSTOMER | `{preferredLanguage: "EN" \| "HI"}` |
+| PUT | `/api/v1/me/preferences` | CUSTOMER | Full replacement `{preferredLanguage}` → `200` same body; `400` for other values. Replays are harmless (the mobile app's offline queue may resend with the same `Idempotency-Key`) |
+
+notification-service reads the language through `/internal/v1/customers/{id}/contact`, so the customer's next SMS receipt switches language.
+
 ### Demo-only: chaos controls (api-gateway → mock-billers, Phase 7)
 
 These exist only when `GATEWAY_DEMO_CHAOS=true` (on in the compose demo stack, off by default). mock-billers has no auth of its own, so the gateway checks the role at the edge.

@@ -43,6 +43,10 @@ Log in as `admin` / your `ADMIN_BOOTSTRAP_PASSWORD` for the ops pages. To use th
 
 `VITE_API_BASE_URL` is compiled into the bundle, so redeploy after changing it.
 
+## 4. Android app
+
+The customer APK uses the same ngrok domain. See [mobile.md](mobile.md) for the EAS build.
+
 ## Security notes
 
 - **Content-Security-Policy:** `vercel.json` sets `connect-src` to `'self'` plus ngrok domains only, and `script-src 'self'`. Once you know your domain, you can narrow `connect-src` to exactly `https://<your NGROK_DOMAIN>`.
