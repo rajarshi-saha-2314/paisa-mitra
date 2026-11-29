@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.paisamitra</groupId>
+        <artifactId>paisa-mitra</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>notification-service</artifactId>
+    <name>PaisaMitra :: notification-service</name>
+    <description>SQS consumers: SMS, push, audit log, low-float alerts</description>
+
+    <!-- Phase 0: empty module. Dependencies are added in the phase that builds this module. -->
+</project>
