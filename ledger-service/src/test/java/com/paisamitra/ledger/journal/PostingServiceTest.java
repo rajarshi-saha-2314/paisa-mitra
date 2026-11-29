@@ -29,13 +29,14 @@ import static org.mockito.Mockito.when;
 class PostingServiceTest {
 
     @Mock JournalRepository journals;
+    @Mock com.paisamitra.ledger.events.LedgerEvents events;
     private PostingService posting;
     private Account agentFloat;
     private Account wallet;
 
     @BeforeEach
     void setUp() {
-        posting = new PostingService(journals, Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC));
+        posting = new PostingService(journals, events, Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC));
         agentFloat = new Account(UUID.randomUUID(), AccountType.AGENT_FLOAT, UUID.randomUUID(), -100_000); // Rs 1,000
         wallet = new Account(UUID.randomUUID(), AccountType.CUSTOMER_WALLET, UUID.randomUUID(), 0);
     }

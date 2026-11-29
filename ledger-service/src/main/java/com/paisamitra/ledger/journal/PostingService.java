@@ -1,6 +1,8 @@
 package com.paisamitra.ledger.journal;
 
 import com.paisamitra.ledger.account.Account;
+import com.paisamitra.ledger.account.AccountType;
+import com.paisamitra.ledger.events.LedgerEvents;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +21,12 @@ import java.util.UUID;
 public class PostingService {
 
     private final JournalRepository journals;
+    private final LedgerEvents events;
     private final Clock clock;
 
-    public PostingService(JournalRepository journals, Clock clock) {
+    public PostingService(JournalRepository journals, LedgerEvents events, Clock clock) {
         this.journals = journals;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -43,8 +47,13 @@ public class PostingService {
         legs.stream()
                 .sorted(Comparator.comparing(leg -> leg.account().getId()))
                 .forEach(leg -> {
+                    long before = leg.account().displayBalance();
                     leg.account().post(leg.amountPaise());
                     journal.addEntry(leg.account().getId(), leg.amountPaise());
+                    if (leg.account().getAccountType() == AccountType.AGENT_FLOAT) {
+                        events.agentFloatChanged(leg.account().getOwnerId(), txnId, before,
+                                leg.account().displayBalance());
+                    }
                 });
         return journals.save(journal);
     }

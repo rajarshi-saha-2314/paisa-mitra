@@ -169,7 +169,8 @@ class BillPayEndToEndIT extends AbstractLedgerIT {
         assertThat(jdbc.queryForObject("select count(*) from transactions where agent_id = ? and type = 'BILL_PAY'",
                 Long.class, agent)).isZero();
         assertThat(jdbc.queryForObject("""
-                select count(*) from outbox o join transactions t on t.id = o.aggregate_id where t.agent_id = ?""",
+                select count(*) from outbox o join transactions t on t.id = o.aggregate_id
+                where t.agent_id = ? and t.type = 'BILL_PAY'""",
                 Long.class, agent)).isZero();
     }
 }

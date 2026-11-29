@@ -2,6 +2,7 @@ package com.paisamitra.ledger.txn;
 
 import com.paisamitra.common.error.ErrorCode;
 import com.paisamitra.common.error.PaisaMitraException;
+import com.paisamitra.ledger.events.LedgerEvents;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -40,10 +41,12 @@ public class TxnStateMachine {
                     FAILED, Set.of(REVERSED))));
 
     private final TxnStateHistoryRepository history;
+    private final LedgerEvents events;
     private final Clock clock;
 
-    public TxnStateMachine(TxnStateHistoryRepository history, Clock clock) {
+    public TxnStateMachine(TxnStateHistoryRepository history, LedgerEvents events, Clock clock) {
         this.history = history;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -64,5 +67,9 @@ public class TxnStateMachine {
         }
         txn.moveTo(to, clock.instant());
         history.save(new TxnStateHistory(txn.getId(), from, to, reason, clock.instant()));
+        // Single choke point: every finished transaction announces itself, no service can forget to.
+        if (to == COMPLETED || to == REVERSED) {
+            events.transactionFinished(txn, to);
+        }
     }
 }

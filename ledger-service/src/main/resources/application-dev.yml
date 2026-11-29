@@ -5,6 +5,12 @@ spring:
     password: ${LEDGER_DB_PASSWORD:ledger}
   artemis:
     password: ${ARTEMIS_PASSWORD:artemis}
+  cloud:
+    aws:
+      endpoint: ${AWS_ENDPOINT:http://localhost:4566}   # LocalStack
+      credentials:
+        access-key: ${AWS_ACCESS_KEY_ID:test}
+        secret-key: ${AWS_SECRET_ACCESS_KEY:test}
 paisamitra:
   identity:
     internal-api-token: ${INTERNAL_API_TOKEN:dev-internal-token}

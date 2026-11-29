@@ -34,6 +34,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.activemq.ArtemisContainer;
+import org.testcontainers.localstack.LocalStackContainer;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -55,12 +56,16 @@ public abstract class AbstractLedgerIT {
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.12-alpine").withExposedPorts(6379);
     static final ArtemisContainer ARTEMIS = new ArtemisContainer("apache/activemq-artemis:2.44.0-alpine");
+    /** Pinned 4.14.0: the last LocalStack image that runs without an auth token. */
+    static final LocalStackContainer LOCALSTACK = new LocalStackContainer("localstack/localstack:4.14.0")
+            .withServices("sns", "sqs");
     static final RSAKey TEST_KEY;
 
     static {
         POSTGRES.start();
         REDIS.start();
         ARTEMIS.start();
+        LOCALSTACK.start();
         try {
             TEST_KEY = new RSAKeyGenerator(2048).keyID("test-key").generate();
         } catch (JOSEException e) {
@@ -78,6 +83,10 @@ public abstract class AbstractLedgerIT {
         registry.add("spring.artemis.broker-url", ARTEMIS::getBrokerUrl);
         registry.add("spring.artemis.user", ARTEMIS::getUser);
         registry.add("spring.artemis.password", ARTEMIS::getPassword);
+        registry.add("spring.cloud.aws.endpoint", () -> LOCALSTACK.getEndpoint().toString());
+        registry.add("spring.cloud.aws.region.static", LOCALSTACK::getRegion);
+        registry.add("spring.cloud.aws.credentials.access-key", LOCALSTACK::getAccessKey);
+        registry.add("spring.cloud.aws.credentials.secret-key", LOCALSTACK::getSecretKey);
     }
 
     @TestConfiguration

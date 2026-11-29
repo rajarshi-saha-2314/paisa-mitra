@@ -19,6 +19,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:ap-south-1}
   artemis:
     mode: native
     broker-url: tcp://${ARTEMIS_HOST:localhost}:${ARTEMIS_PORT:61616}
@@ -45,6 +49,8 @@ paisamitra:
     base-url: ${BILLER_BASE_URL:http://localhost:8083}
   outbox:
     relay-interval: 500ms
+  low-float:
+    threshold-paise: 200000     # Rs 2,000
   idempotency:
     in-progress-ttl: 60s       # short: if we crash mid-request the key frees itself quickly
     completed-ttl: 24h
