@@ -56,12 +56,21 @@ public class CustomerProfile {
     @Column(name = "onboarded_by_agent", nullable = false, updatable = false)
     private UUID onboardedByAgent;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_language", nullable = false)
+    private Language preferredLanguage;
+
     protected CustomerProfile() {
     }
 
     public CustomerProfile(UserAccount account, UUID onboardedByAgent) {
+        this(account, onboardedByAgent, Language.HI);
+    }
+
+    public CustomerProfile(UserAccount account, UUID onboardedByAgent, Language preferredLanguage) {
         this.account = account;
         this.onboardedByAgent = onboardedByAgent;
+        this.preferredLanguage = preferredLanguage == null ? Language.HI : preferredLanguage;
         this.kycTier = KycTier.MIN_KYC;
         this.mpinStatus = MpinStatus.NOT_SET;
     }
@@ -119,6 +128,10 @@ public class CustomerProfile {
 
     public Instant getMpinSetAt() {
         return mpinSetAt;
+    }
+
+    public Language getPreferredLanguage() {
+        return preferredLanguage;
     }
 
     public UUID getOnboardedByAgent() {

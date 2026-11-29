@@ -221,4 +221,26 @@ class AuthAndCustomerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[0].field").value("phone"));
     }
+
+    @Test
+    void contactEndpointGivesNotificationServicePhoneAndLanguage() throws Exception {
+        Agent agent = newAgent();
+        Customer defaulted = onboardCustomer(agent);   // no language given -> Hindi
+        String phoneEn = newPhone();
+        String englishId = json(postJson("/api/v1/customers",
+                "{\"fullName\":\"Asha Rao\",\"phone\":\"%s\",\"preferredLanguage\":\"EN\"}".formatted(phoneEn),
+                agent.token()).andExpect(status().isCreated()).andExpect(jsonPath("$.preferredLanguage").value("EN")), "$.id");
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/internal/v1/customers/" + defaulted.id() + "/contact").header("X-Internal-Token", INTERNAL_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").value(defaulted.phone()))
+                .andExpect(jsonPath("$.preferredLanguage").value("HI"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/internal/v1/customers/" + englishId + "/contact").header("X-Internal-Token", INTERNAL_TOKEN))
+                .andExpect(jsonPath("$.preferredLanguage").value("EN")).andExpect(jsonPath("$.fullName").value("Asha Rao"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/internal/v1/customers/" + englishId + "/contact"))
+                .andExpect(status().isUnauthorized());   // internal token required
+    }
 }

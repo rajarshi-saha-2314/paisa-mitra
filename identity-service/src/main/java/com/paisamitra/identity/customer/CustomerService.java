@@ -10,6 +10,7 @@ import com.paisamitra.identity.biometric.BiometricAuthPort;
 import com.paisamitra.identity.biometric.BiometricAuthPort.BiometricResult;
 import com.paisamitra.identity.config.IdentityProperties;
 import com.paisamitra.identity.customer.CustomerDtos.BiometricKycRequest;
+import com.paisamitra.identity.customer.CustomerDtos.CustomerContactResponse;
 import com.paisamitra.identity.customer.CustomerDtos.CustomerKycResponse;
 import com.paisamitra.identity.customer.CustomerDtos.CustomerResponse;
 import com.paisamitra.identity.customer.CustomerDtos.CustomerView;
@@ -72,7 +73,7 @@ public class CustomerService {
         } catch (DataIntegrityViolationException e) {
             throw new PaisaMitraException(ErrorCode.LOGIN_ID_TAKEN, "This phone number is already registered");
         }
-        CustomerProfile profile = customers.save(new CustomerProfile(account, agentId));
+        CustomerProfile profile = customers.save(new CustomerProfile(account, agentId, request.preferredLanguage()));
         kycEvents.save(new KycEvent(account.getId(), null, KycTier.MIN_KYC, KycMethod.ONBOARDING, agentId,
                 clock.instant()));
         events.publishEvent(new CustomerOnboardedEvent(account.getId()));   // OTP sent after commit
@@ -129,6 +130,14 @@ public class CustomerService {
     public CustomerKycResponse kycStatus(UUID customerId) {
         return customers.findWithAccountByUserId(customerId)
                 .map(p -> new CustomerKycResponse(p.getUserId(), p.getKycTier(), p.getAccount().getStatus()))
+                .orElseThrow(CustomerService::notFound);
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerContactResponse contact(UUID customerId) {
+        return customers.findWithAccountByUserId(customerId)
+                .map(p -> new CustomerContactResponse(p.getUserId(), p.getAccount().getPhone(),
+                        p.getAccount().getFullName(), p.getPreferredLanguage()))
                 .orElseThrow(CustomerService::notFound);
     }
 

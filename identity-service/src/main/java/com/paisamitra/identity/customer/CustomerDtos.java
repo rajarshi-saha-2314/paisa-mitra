@@ -19,7 +19,8 @@ public final class CustomerDtos {
     public record OnboardCustomerRequest(
             @NotBlank @Size(max = 120) String fullName,
             @NotBlank @Pattern(regexp = "^\\+91[6-9][0-9]{9}$",
-                    message = "must be a valid Indian mobile number (+91XXXXXXXXXX)") String phone) {
+                    message = "must be a valid Indian mobile number (+91XXXXXXXXXX)") String phone,
+            Language preferredLanguage) {   // optional, default HI: language of the customer's SMS receipts
     }
 
     public record BiometricKycRequest(
@@ -52,6 +53,7 @@ public final class CustomerDtos {
             KycTier kycTier,
             String maskedAadhaar,
             MpinStatus mpinStatus,
+            Language preferredLanguage,
             UUID onboardedByAgentId,
             AccountStatus status,
             Instant createdAt) implements CustomerView {
@@ -74,6 +76,10 @@ public final class CustomerDtos {
                     Masking.maskAadhaar(profile.getAadhaarLast4()),
                     profile.getAccount().getStatus());
         }
+    }
+
+    /** Internal view for notification-service: where and in which language to send a receipt. */
+    public record CustomerContactResponse(UUID customerId, String phone, String fullName, Language preferredLanguage) {
     }
 
     /** Internal view for ledger-service limit checks (Phase 2). */
