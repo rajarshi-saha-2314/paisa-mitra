@@ -1,0 +1,38 @@
+# notification-service: base configuration. Secrets have no defaults outside the dev/test profiles.
+spring:
+  application:
+    name: notification-service
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/notification_db
+    username: notification_svc
+    password: ${NOTIFICATION_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:ap-south-1}
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8085
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+paisamitra:
+  identity:
+    base-url: ${IDENTITY_BASE_URL:http://localhost:8081}
+    internal-api-token: ${INTERNAL_API_TOKEN}
+    jwt-issuer: paisamitra-identity

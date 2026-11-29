@@ -1,0 +1,5 @@
+# `test` profile: DB + LocalStack from Testcontainers; identity contact lookup replaced by a fake.
+paisamitra:
+  identity:
+    base-url: http://localhost:1
+    internal-api-token: test-internal-token

@@ -1,0 +1,13 @@
+# `dev` profile: local defaults (match compose and the other services' dev values).
+spring:
+  datasource:
+    password: ${NOTIFICATION_DB_PASSWORD:notification}
+  cloud:
+    aws:
+      endpoint: ${AWS_ENDPOINT:http://localhost:4566}   # LocalStack
+      credentials:
+        access-key: ${AWS_ACCESS_KEY_ID:test}
+        secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+paisamitra:
+  identity:
+    internal-api-token: ${INTERNAL_API_TOKEN:dev-internal-token}
