@@ -1,5 +1,6 @@
 package com.paisamitra.ledger.txn;
 
+import com.paisamitra.common.events.BillerType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -42,6 +43,17 @@ public class Transaction {
     @Column(name = "initiated_by", nullable = false, updatable = false)
     private UUID initiatedBy;
 
+    /** Bill pay only (null otherwise). */
+    @Column(name = "biller_code", updatable = false)
+    private String billerCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "biller_type", updatable = false)
+    private BillerType billerType;
+
+    @Column(name = "account_ref", updatable = false)
+    private String accountRef;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -66,6 +78,12 @@ public class Transaction {
         this.initiatedBy = initiatedBy;
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    void setBillerDetails(String billerCode, BillerType billerType, String accountRef) {
+        this.billerCode = billerCode;
+        this.billerType = billerType;
+        this.accountRef = accountRef;
     }
 
     /** Package-private: only the state machine may call this, after checking the transition is legal. */
@@ -104,6 +122,18 @@ public class Transaction {
 
     public UUID getInitiatedBy() {
         return initiatedBy;
+    }
+
+    public String getBillerCode() {
+        return billerCode;
+    }
+
+    public BillerType getBillerType() {
+        return billerType;
+    }
+
+    public String getAccountRef() {
+        return accountRef;
     }
 
     public Instant getCreatedAt() {

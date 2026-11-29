@@ -84,10 +84,18 @@ class ZeroSumInvariantIT extends AbstractLedgerIT {
         assertThat(jdbc.queryForObject(
                 "select count(*) from accounts where not allow_negative and balance_paise * normal_sign < 0",
                 Long.class)).isZero();
-        // 5. Every COMPLETED transaction has exactly one journal; FAILED/AWAITING ones have none.
+        // 5. Cash-in/out/top-up: a COMPLETED transaction has exactly one journal; FAILED/AWAITING ones have none.
         assertThat(jdbc.queryForObject("""
                 select count(*) from transactions t
-                where (t.state = 'COMPLETED') <> exists (select 1 from journals j where j.txn_id = t.id)""",
+                where t.type <> 'BILL_PAY'
+                  and (t.state = 'COMPLETED') <> exists (select 1 from journals j where j.txn_id = t.id)""",
                 Long.class)).isZero();
+        // 6. Bill pay (other ITs share this DB): pending = funds block only (1 journal), COMPLETED = block + settle
+        //    + commission (3), REVERSED = block + refund (2). Anything else means money moved twice or not at all.
+        assertThat(jdbc.queryForObject("""
+                select count(*) from transactions t
+                where t.type = 'BILL_PAY'
+                  and (select count(*) from journals j where j.txn_id = t.id) <> case t.state
+                        when 'COMPLETED' then 3 when 'REVERSED' then 2 else 1 end""", Long.class)).isZero();
     }
 }

@@ -33,6 +33,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.testcontainers.activemq.ArtemisContainer;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -53,11 +54,13 @@ public abstract class AbstractLedgerIT {
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.12-alpine").withExposedPorts(6379);
+    static final ArtemisContainer ARTEMIS = new ArtemisContainer("apache/activemq-artemis:2.44.0-alpine");
     static final RSAKey TEST_KEY;
 
     static {
         POSTGRES.start();
         REDIS.start();
+        ARTEMIS.start();
         try {
             TEST_KEY = new RSAKeyGenerator(2048).keyID("test-key").generate();
         } catch (JOSEException e) {
@@ -72,6 +75,9 @@ public abstract class AbstractLedgerIT {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+        registry.add("spring.artemis.broker-url", ARTEMIS::getBrokerUrl);
+        registry.add("spring.artemis.user", ARTEMIS::getUser);
+        registry.add("spring.artemis.password", ARTEMIS::getPassword);
     }
 
     @TestConfiguration
@@ -80,6 +86,12 @@ public abstract class AbstractLedgerIT {
         @Primary
         FakeIdentityClient fakeIdentityClient() {
             return new FakeIdentityClient();
+        }
+
+        @Bean
+        @Primary
+        FakeBillerClient fakeBillerClient() {
+            return new FakeBillerClient();
         }
 
         /** Trusts the test key instead of identity-service's JWKS. */

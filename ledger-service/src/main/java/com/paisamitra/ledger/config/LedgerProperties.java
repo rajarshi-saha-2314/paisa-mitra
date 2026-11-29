@@ -13,10 +13,14 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "paisamitra")
 public record LedgerProperties(
         @Valid @NotNull Identity identity,
+        @Valid @NotNull Biller biller,
         @Valid @NotNull Idempotency idempotency,
         @Valid @NotNull OptimisticLock optimisticLock) {
 
     public record Identity(@NotBlank String baseUrl, @NotBlank String internalApiToken, @NotBlank String jwtIssuer) {
+    }
+
+    public record Biller(@NotBlank String baseUrl) {
     }
 
     /** IN_PROGRESS markers expire fast (crash safety); completed responses are kept for client retries. */

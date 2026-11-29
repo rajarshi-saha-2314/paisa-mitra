@@ -6,7 +6,9 @@ import com.paisamitra.ledger.account.AccountService;
 import com.paisamitra.ledger.account.AccountType;
 import com.paisamitra.ledger.client.IdentityClient;
 import com.paisamitra.ledger.idempotency.Idempotent;
+import com.paisamitra.ledger.billpay.BillPayService;
 import com.paisamitra.ledger.txn.TxnDtos.BalanceResponse;
+import com.paisamitra.ledger.txn.TxnDtos.BillPaymentRequest;
 import com.paisamitra.ledger.txn.TxnDtos.CashInRequest;
 import com.paisamitra.ledger.txn.TxnDtos.CashOutRequest;
 import com.paisamitra.ledger.txn.TxnDtos.ConfirmCashOutRequest;
@@ -42,9 +44,12 @@ public class LedgerController {
     private final TxnQueryService queries;
     private final AccountService accounts;
     private final IdentityClient identity;
+    private final BillPayService billPay;
 
     public LedgerController(FloatTopUpService topUps, CashInService cashIns, CashOutService cashOuts,
-                            TxnQueryService queries, AccountService accounts, IdentityClient identity) {
+                            TxnQueryService queries, AccountService accounts, IdentityClient identity,
+                            BillPayService billPay) {
+        this.billPay = billPay;
         this.topUps = topUps;
         this.cashIns = cashIns;
         this.cashOuts = cashOuts;
@@ -77,6 +82,14 @@ public class LedgerController {
     public ResponseEntity<?> confirmCashOut(@AuthenticationPrincipal Jwt jwt, @PathVariable String reference,
                                             @Valid @RequestBody ConfirmCashOutRequest request) {
         return ResponseEntity.ok(cashOuts.confirm(userId(jwt), reference, request.otp()));
+    }
+
+    @PostMapping("/bill-payments")
+    @Idempotent
+    public ResponseEntity<?> payBill(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody BillPaymentRequest request) {
+        TxnResponse txn = billPay.initiate(userId(jwt), request.billerCode(), request.accountRef(),
+                request.amountPaise(), request.customerId());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).location(location(txn)).body(txn);   // outcome is async
     }
 
     @GetMapping("/agents/me/float")

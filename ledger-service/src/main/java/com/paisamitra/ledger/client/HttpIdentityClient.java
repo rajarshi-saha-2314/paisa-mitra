@@ -12,11 +12,8 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,7 +26,6 @@ import java.util.UUID;
 @Component
 public class HttpIdentityClient implements IdentityClient {
 
-    private static final Set<String> STANDARD_PROBLEM_FIELDS = Set.of("type", "title", "status", "detail", "instance", "code");
 
     private final RestClient restClient;
     private final JsonMapper json;
@@ -52,7 +48,9 @@ public class HttpIdentityClient implements IdentityClient {
                 .baseUrl(props.identity().baseUrl())
                 .defaultHeader(InternalApi.TOKEN_HEADER, props.identity().internalApiToken())
                 .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
-                    throw toException(response.getStatusCode(), readBody(response.getBody()));
+                    throw InternalApiErrors.toException(response.getStatusCode(),
+                            InternalApiErrors.readBody(response.getBody(), json), ErrorCode.IDENTITY_UNAVAILABLE,
+                            "Identity service");
                 })
                 .build();
     }
@@ -87,35 +85,5 @@ public class HttpIdentityClient implements IdentityClient {
         }
     }
 
-    private Map<String, Object> readBody(java.io.InputStream body) {
-        try {
-            byte[] bytes = body.readAllBytes();
-            if (bytes.length == 0) {
-                return Map.of();
-            }
-            @SuppressWarnings("unchecked")
-            Map<String, Object> map = json.readValue(bytes, Map.class);
-            return map;
-        } catch (IOException | RuntimeException e) {
-            return Map.of();
-        }
-    }
 
-    /** 4xx with a code we know -> the same business error; anything else -> IDENTITY_UNAVAILABLE (503). */
-    static PaisaMitraException toException(HttpStatusCode status, Map<String, Object> problem) {
-        Object code = problem.get("code");
-        if (status.is4xxClientError() && code instanceof String name) {
-            try {
-                ErrorCode errorCode = ErrorCode.valueOf(name);
-                Map<String, Object> extra = new HashMap<>(problem);
-                extra.keySet().removeAll(STANDARD_PROBLEM_FIELDS);
-                Object detail = problem.getOrDefault("detail", errorCode.title());
-                return new PaisaMitraException(errorCode, String.valueOf(detail), extra);
-            } catch (IllegalArgumentException unknownCode) {
-                // fall through
-            }
-        }
-        return new PaisaMitraException(ErrorCode.IDENTITY_UNAVAILABLE,
-                "Identity service error (HTTP " + status.value() + ")");
-    }
 }

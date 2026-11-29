@@ -35,7 +35,7 @@ public class SecurityConfig {
                         // Role rules at URL level run BEFORE body validation: unauthorised callers get 403, not 400.
                         .requestMatchers(HttpMethod.POST, "/api/v1/ledger/float-topups").hasAnyRole("OPS", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/ledger/cash-ins", "/api/v1/ledger/cash-outs",
-                                "/api/v1/ledger/cash-outs/*/confirm").hasRole("AGENT")
+                                "/api/v1/ledger/cash-outs/*/confirm", "/api/v1/ledger/bill-payments").hasRole("AGENT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/ledger/agents/me/float").hasRole("AGENT")
                         .requestMatchers(HttpMethod.GET, "/api/v1/ledger/customers/me/wallet").hasRole("CUSTOMER")
                         .anyRequest().authenticated())

@@ -77,7 +77,17 @@ class LedgerRulesTest {
             "CASH_OUT, INITIATED, COMPLETED, false",   // can't skip consent
             "CASH_OUT, COMPLETED, FAILED, false",      // terminal states are final
             "CASH_OUT, FAILED, COMPLETED, false",
-            "FLOAT_TOPUP, INITIATED, COMPLETED, true"
+            "FLOAT_TOPUP, INITIATED, COMPLETED, true",
+            "BILL_PAY, INITIATED, FUNDS_BLOCKED, true",
+            "BILL_PAY, FUNDS_BLOCKED, SENT_TO_BILLER, true",
+            "BILL_PAY, FUNDS_BLOCKED, COMPLETED, true",    // result overtook the relay
+            "BILL_PAY, SENT_TO_BILLER, UNKNOWN, true",
+            "BILL_PAY, UNKNOWN, COMPLETED, true",
+            "BILL_PAY, UNKNOWN, FAILED, true",
+            "BILL_PAY, FAILED, REVERSED, true",
+            "BILL_PAY, COMPLETED, REVERSED, false",       // a confirmed payment is never refunded by the machine
+            "BILL_PAY, INITIATED, SENT_TO_BILLER, false", // can't dispatch without blocking funds first
+            "BILL_PAY, REVERSED, COMPLETED, false"
     })
     void onlyLegalTransitionsAreAllowed(TxnType type, TxnState from, TxnState to, boolean allowed) {
         assertThat(TxnStateMachine.isAllowed(type, from, to)).isEqualTo(allowed);

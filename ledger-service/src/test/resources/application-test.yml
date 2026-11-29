@@ -4,3 +4,7 @@ paisamitra:
   identity:
     base-url: http://localhost:1
     internal-api-token: test-internal-token
+  biller:
+    base-url: http://localhost:1
+  outbox:
+    relay-interval: 100ms

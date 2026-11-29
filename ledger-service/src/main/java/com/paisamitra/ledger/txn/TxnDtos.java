@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.List;
@@ -36,11 +37,20 @@ public final class TxnDtos {
         }
     }
 
+    /** Bill pay for a customer at the counter; customerId is optional (walk-in payers needn't be registered). */
+    public record BillPaymentRequest(@NotBlank @Size(max = 32) String billerCode,
+                                     @NotBlank @Size(max = 32) @Pattern(regexp = "[A-Za-z0-9]+") String accountRef,
+                                     @Positive @Max(MAX_AMOUNT_PAISE) long amountPaise,
+                                     UUID customerId) {
+    }
+
+    /** billerCode/accountRef are null for non-bill-pay transactions. */
     public record TxnResponse(String reference, TxnType type, TxnState state, long amountPaise, UUID agentId,
-                              UUID customerId, Instant createdAt, Instant updatedAt) {
+                              UUID customerId, String billerCode, String accountRef, Instant createdAt,
+                              Instant updatedAt) {
         public static TxnResponse of(Transaction t) {
             return new TxnResponse(t.getReference(), t.getType(), t.getState(), t.getAmountPaise(), t.getAgentId(),
-                    t.getCustomerId(), t.getCreatedAt(), t.getUpdatedAt());
+                    t.getCustomerId(), t.getBillerCode(), t.getAccountRef(), t.getCreatedAt(), t.getUpdatedAt());
         }
     }
 

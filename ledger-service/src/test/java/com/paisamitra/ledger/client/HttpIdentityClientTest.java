@@ -35,6 +35,7 @@ class HttpIdentityClientTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         var props = new LedgerProperties(new LedgerProperties.Identity("http://identity", "secret-token", "iss"),
+                new LedgerProperties.Biller("http://biller"),
                 new LedgerProperties.Idempotency(Duration.ofSeconds(60), Duration.ofHours(24)),
                 new LedgerProperties.OptimisticLock(3));
         client = new HttpIdentityClient(builder, props, JsonMapper.builder().build(), false);

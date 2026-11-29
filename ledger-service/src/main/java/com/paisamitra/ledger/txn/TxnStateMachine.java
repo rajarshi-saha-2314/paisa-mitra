@@ -12,11 +12,15 @@ import java.util.Set;
 import static com.paisamitra.ledger.txn.TxnState.AWAITING_OTP;
 import static com.paisamitra.ledger.txn.TxnState.COMPLETED;
 import static com.paisamitra.ledger.txn.TxnState.FAILED;
+import static com.paisamitra.ledger.txn.TxnState.FUNDS_BLOCKED;
 import static com.paisamitra.ledger.txn.TxnState.INITIATED;
+import static com.paisamitra.ledger.txn.TxnState.REVERSED;
+import static com.paisamitra.ledger.txn.TxnState.SENT_TO_BILLER;
+import static com.paisamitra.ledger.txn.TxnState.UNKNOWN;
 
 /**
  * The single gatekeeper for transaction states: only listed transitions are legal, and every transition is
- * written to txn_state_history. Bill-pay states join in Phase 4.
+ * written to txn_state_history.
  */
 @Component
 public class TxnStateMachine {
@@ -26,7 +30,14 @@ public class TxnStateMachine {
             TxnType.CASH_IN, Map.of(INITIATED, Set.of(COMPLETED)),
             TxnType.CASH_OUT, Map.of(
                     INITIATED, Set.of(AWAITING_OTP, FAILED),
-                    AWAITING_OTP, Set.of(COMPLETED, FAILED))));
+                    AWAITING_OTP, Set.of(COMPLETED, FAILED)),
+            // A result may overtake the relay's SENT_TO_BILLER update, hence FUNDS_BLOCKED -> outcome directly.
+            TxnType.BILL_PAY, Map.of(
+                    INITIATED, Set.of(FUNDS_BLOCKED),
+                    FUNDS_BLOCKED, Set.of(SENT_TO_BILLER, COMPLETED, FAILED, UNKNOWN),
+                    SENT_TO_BILLER, Set.of(COMPLETED, FAILED, UNKNOWN),
+                    UNKNOWN, Set.of(COMPLETED, FAILED),
+                    FAILED, Set.of(REVERSED))));
 
     private final TxnStateHistoryRepository history;
     private final Clock clock;
