@@ -1,0 +1,17 @@
+# Scrapes every PaisaMitra service on the Docker network. Each service tags its meters with application=<name>.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: paisamitra
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - api-gateway:8079          # private management port, never tunnelled
+          - identity-service:8081
+          - ledger-service:8082
+          - biller-service:8083
+          - settlement-service:8084
+          - notification-service:8085
+          - mock-billers:8090

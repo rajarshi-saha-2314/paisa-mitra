@@ -1,0 +1,63 @@
+# PaisaMitra observability (Phase 9): Prometheus + Grafana, localhost only.
+#   make observe      (after `make up-all`)
+#   Grafana    http://localhost:3000   (anonymous read-only; admin login from GRAFANA_ADMIN_PASSWORD)
+#   Prometheus http://localhost:9090
+# Joins the main stack's network to scrape each service's /actuator/prometheus. Nothing here is tunnelled:
+# only api-gateway:8080 ever is, and the gateway's actuator lives on its private management port (8079).
+
+name: paisamitra-observability
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: pm-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks: [paisamitra]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9090/-/ready | grep -q Ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  grafana:
+    image: grafana/grafana:13.2.6
+    container_name: pm-grafana
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-locally}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/paisamitra.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [paisamitra]
+    depends_on:
+      prometheus: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health | grep -q ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+networks:
+  paisamitra:
+    external: true
+    name: paisamitra_default   # created by infra/docker-compose.yml (project "paisamitra")
+
+volumes:
+  prometheus-data:
+  grafana-data:
