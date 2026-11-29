@@ -1,0 +1,11 @@
+# `test` profile: DB, broker and biller URL come from AbstractBillerIT. Fast timings so tests run in seconds.
+paisamitra:
+  billers:
+    connect-timeout: 500ms
+    read-timeout: 1s
+  reconciliation:
+    poll-interval: 200ms
+    initial-backoff: 200ms
+    max-backoff: 1s
+  internal:
+    api-token: test-internal-token

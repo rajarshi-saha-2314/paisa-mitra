@@ -1,6 +1,7 @@
 package com.paisamitra.identity.security;
 
 import com.paisamitra.identity.config.IdentityProperties;
+import com.paisamitra.common.web.security.InternalTokenFilter;
 import com.paisamitra.common.web.security.JwtRoles;
 import com.paisamitra.common.web.security.ProblemDetailSecurityHandler;
 import org.springframework.context.annotation.Bean;

@@ -1,0 +1,9 @@
+# `dev` profile: local defaults (must match the other services' dev values and compose defaults).
+spring:
+  datasource:
+    password: ${BILLER_DB_PASSWORD:biller}
+  artemis:
+    password: ${ARTEMIS_PASSWORD:artemis}
+paisamitra:
+  internal:
+    api-token: ${INTERNAL_API_TOKEN:dev-internal-token}

@@ -1,0 +1,50 @@
+# biller-service: base configuration. Secrets have no defaults outside the dev/test profiles.
+spring:
+  application:
+    name: biller-service
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/biller_db
+    username: biller_svc
+    password: ${BILLER_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  artemis:
+    mode: native
+    broker-url: tcp://${ARTEMIS_HOST:localhost}:${ARTEMIS_PORT:61616}
+    user: ${ARTEMIS_USER:artemis}
+    password: ${ARTEMIS_PASSWORD}
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8083
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+paisamitra:
+  billers:
+    base-url: ${MOCK_BILLERS_URL:http://localhost:8090}
+    connect-timeout: 2s
+    read-timeout: 5s
+  reconciliation:
+    poll-interval: 10s
+    initial-backoff: 30s
+    max-backoff: 15m
+    stuck-after: 24h
+    batch-size: 20
+  identity:
+    base-url: ${IDENTITY_BASE_URL:http://localhost:8081}
+    jwt-issuer: paisamitra-identity
+  internal:
+    api-token: ${INTERNAL_API_TOKEN}

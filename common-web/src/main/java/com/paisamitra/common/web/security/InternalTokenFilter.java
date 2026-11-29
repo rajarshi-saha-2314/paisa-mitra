@@ -1,4 +1,4 @@
-package com.paisamitra.identity.security;
+package com.paisamitra.common.web.security;
 
 import com.paisamitra.common.security.InternalApi;
 import jakarta.servlet.FilterChain;
