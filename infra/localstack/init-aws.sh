@@ -1,30 +1,43 @@
 #!/bin/bash
 # LocalStack "ready" hook: creates the SNS -> SQS fan-out topology once LocalStack is up.
-# Topology (CLAUDE.md §4.4):
+#
 #   paisamitra-txn-events  -> notify-sms, notify-push, audit-log
 #   paisamitra-ops-alerts  -> low-float-alerts
-# Message format details (e.g. RawMessageDelivery) are finalised in Phase 5.
+#
+# Every queue has a dead-letter queue (<queue>-dlq): a message that fails 5 receives is parked there instead of
+# being retried forever. Subscriptions use RawMessageDelivery, so consumers get the plain event JSON (not wrapped
+# in an SNS envelope). Also used by notification-service's SnsSqsFanOutIT, so tests exercise this exact script.
 set -euo pipefail
 
 REGION="${AWS_DEFAULT_REGION:-ap-south-1}"
 ACCOUNT_ID="000000000000"   # LocalStack's fixed default account
 
-create_queue() {
-  awslocal sqs create-queue --region "$REGION" --queue-name "$1" >/dev/null
+queue_arn() {
   echo "arn:aws:sqs:${REGION}:${ACCOUNT_ID}:$1"
 }
 
-subscribe() {  # $1 = topic ARN, $2 = queue ARN
+create_queue_with_dlq() {  # $1 = queue name
+  awslocal sqs create-queue --region "$REGION" --queue-name "$1-dlq" >/dev/null
+  local redrive
+  redrive="{\"deadLetterTargetArn\":\"$(queue_arn "$1-dlq")\",\"maxReceiveCount\":\"5\"}"
+  awslocal sqs create-queue --region "$REGION" --queue-name "$1" \
+    --attributes "{\"RedrivePolicy\":$(printf '%s' "$redrive" | sed 's/"/\\"/g; s/^/"/; s/$/"/')}" >/dev/null
+}
+
+subscribe() {  # $1 = topic ARN, $2 = queue name
   awslocal sns subscribe --region "$REGION" --topic-arn "$1" --protocol sqs \
-    --notification-endpoint "$2" >/dev/null
+    --notification-endpoint "$(queue_arn "$2")" \
+    --attributes RawMessageDelivery=true >/dev/null
 }
 
 TXN_TOPIC=$(awslocal sns create-topic --region "$REGION" --name paisamitra-txn-events --query TopicArn --output text)
 OPS_TOPIC=$(awslocal sns create-topic --region "$REGION" --name paisamitra-ops-alerts --query TopicArn --output text)
 
 for q in notify-sms notify-push audit-log; do
-  subscribe "$TXN_TOPIC" "$(create_queue "$q")"
+  create_queue_with_dlq "$q"
+  subscribe "$TXN_TOPIC" "$q"
 done
-subscribe "$OPS_TOPIC" "$(create_queue low-float-alerts)"
+create_queue_with_dlq low-float-alerts
+subscribe "$OPS_TOPIC" low-float-alerts
 
 echo "PaisaMitra SNS/SQS topology ready"
