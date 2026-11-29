@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: mock-billers
+server:
+  port: 8090
+  tomcat:
+    threads:
+      max: 100   # slow "timeout" responses hold threads; keep plenty
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
