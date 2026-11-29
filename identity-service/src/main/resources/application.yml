@@ -1,0 +1,60 @@
+# identity-service: base configuration (all profiles).
+# Secrets have NO defaults here: outside the `dev`/`test` profiles the service refuses to start without them.
+
+spring:
+  application:
+    name: identity-service
+  config:
+    # Read the repo's .env (git-ignored) when run via `./mvnw -pl identity-service spring-boot:run`
+    # (working dir = module dir) or from the repo root. Optional: absent = no-op.
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/identity_db
+    username: identity_svc
+    password: ${IDENTITY_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # Flyway owns the schema; Hibernate only checks it matches the entities
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  mvc:
+    problemdetails:
+      enabled: true               # Spring MVC's own errors (404, 405, ...) also use RFC 7807 Problem Details
+
+server:
+  port: 8081
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+paisamitra:
+  jwt:
+    issuer: paisamitra-identity
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:}
+    allow-generated-key: false
+  otp:
+    ttl: 5m
+    max-attempts: 3
+    resend-gap: 30s
+    max-sends: 3
+    send-window: 15m
+    state-ttl: 1h
+    hmac-secret: ${OTP_HMAC_SECRET}
+  internal:
+    api-token: ${INTERNAL_API_TOKEN}
+  lookup:
+    max-per-window: 20
+    window: 10m
+  bootstrap-admin:
+    login: ${ADMIN_BOOTSTRAP_LOGIN:}
+    password: ${ADMIN_BOOTSTRAP_PASSWORD:}

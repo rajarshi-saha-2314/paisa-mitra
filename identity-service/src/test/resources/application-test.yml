@@ -1,0 +1,13 @@
+# `test` profile: integration tests. DB/Redis come from Testcontainers (AbstractIntegrationTest).
+# Every secret is explicit, so a developer's local .env can't change test behaviour.
+paisamitra:
+  jwt:
+    private-key-path: ""
+    allow-generated-key: true
+  otp:
+    hmac-secret: test-only-otp-hmac-secret-0123456789
+  internal:
+    api-token: test-internal-token
+  bootstrap-admin:
+    login: admin
+    password: admin-test-password
