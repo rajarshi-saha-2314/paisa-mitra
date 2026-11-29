@@ -15,6 +15,19 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     Optional<Transaction> findByReference(String reference);
 
+    Optional<Transaction> findByExternalRef(String externalRef);
+
+    /** Completed bill payments of one biller initiated in [from, to): the ledger side of reconciliation. */
+    @Query("""
+            select t from Transaction t
+            where t.type = com.paisamitra.ledger.txn.TxnType.BILL_PAY
+              and t.state = com.paisamitra.ledger.txn.TxnState.COMPLETED
+              and t.billerCode = :billerCode and t.createdAt >= :from and t.createdAt < :to
+            order by t.createdAt
+            """)
+    List<Transaction> completedBillPayments(@Param("billerCode") String billerCode, @Param("from") Instant from,
+                                            @Param("to") Instant to);
+
     Page<Transaction> findByAgentIdOrderByCreatedAtDesc(UUID agentId, Pageable pageable);
 
     Page<Transaction> findByCustomerIdOrderByCreatedAtDesc(UUID customerId, Pageable pageable);

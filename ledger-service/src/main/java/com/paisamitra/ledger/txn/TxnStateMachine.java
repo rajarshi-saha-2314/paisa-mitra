@@ -29,6 +29,8 @@ public class TxnStateMachine {
     private static final Map<TxnType, Map<TxnState, Set<TxnState>>> ALLOWED = new EnumMap<>(Map.of(
             TxnType.FLOAT_TOPUP, Map.of(INITIATED, Set.of(COMPLETED)),
             TxnType.CASH_IN, Map.of(INITIATED, Set.of(COMPLETED)),
+            TxnType.SETTLEMENT, Map.of(INITIATED, Set.of(COMPLETED)),
+            TxnType.COMMISSION_PAYOUT, Map.of(INITIATED, Set.of(COMPLETED)),
             TxnType.CASH_OUT, Map.of(
                     INITIATED, Set.of(AWAITING_OTP, FAILED),
                     AWAITING_OTP, Set.of(COMPLETED, FAILED)),

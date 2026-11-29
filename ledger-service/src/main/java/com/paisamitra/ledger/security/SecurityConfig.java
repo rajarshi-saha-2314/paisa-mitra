@@ -1,10 +1,12 @@
 package com.paisamitra.ledger.security;
 
 import com.paisamitra.ledger.config.LedgerProperties;
+import com.paisamitra.common.web.security.InternalTokenFilter;
 import com.paisamitra.common.web.security.JwtRoles;
 import com.paisamitra.common.web.security.ProblemDetailSecurityHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,6 +17,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 /**
  * ledger-service verifies identity-service's RS256 access tokens itself, using the public keys from identity's
@@ -25,7 +28,23 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** settlement-service's batch postings: shared X-Internal-Token, never routed by the gateway. */
     @Bean
+    @Order(1)
+    public SecurityFilterChain internalChain(HttpSecurity http, LedgerProperties props,
+                                             ProblemDetailSecurityHandler errors) throws Exception {
+        http.securityMatcher("/internal/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(new InternalTokenFilter(props.identity().internalApiToken()),
+                        AnonymousAuthenticationFilter.class)
+                .authorizeHttpRequests(a -> a.anyRequest().hasRole(InternalTokenFilter.INTERNAL_ROLE))
+                .exceptionHandling(e -> e.authenticationEntryPoint(errors).accessDeniedHandler(errors));
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain apiChain(HttpSecurity http, ProblemDetailSecurityHandler errors) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

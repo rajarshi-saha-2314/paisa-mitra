@@ -31,7 +31,8 @@ public class Transaction {
     @Column(nullable = false)
     private TxnState state;
 
-    @Column(name = "agent_id", nullable = false, updatable = false)
+    /** Null only for SETTLEMENT (platform pays a biller; no agent involved). */
+    @Column(name = "agent_id", updatable = false)
     private UUID agentId;
 
     @Column(name = "customer_id", updatable = false)
@@ -53,6 +54,10 @@ public class Transaction {
 
     @Column(name = "account_ref", updatable = false)
     private String accountRef;
+
+    /** Business key of batch postings (SETTLE-..., PAYOUT-...); UNIQUE in the DB so reruns can't double-post. */
+    @Column(name = "external_ref", unique = true, updatable = false)
+    private String externalRef;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -78,6 +83,10 @@ public class Transaction {
         this.initiatedBy = initiatedBy;
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    void setExternalRef(String externalRef) {
+        this.externalRef = externalRef;
     }
 
     void setBillerDetails(String billerCode, BillerType billerType, String accountRef) {
@@ -134,6 +143,10 @@ public class Transaction {
 
     public String getAccountRef() {
         return accountRef;
+    }
+
+    public String getExternalRef() {
+        return externalRef;
     }
 
     public Instant getCreatedAt() {
