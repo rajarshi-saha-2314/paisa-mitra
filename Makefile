@@ -9,7 +9,7 @@ COMPOSE      := docker compose -f $(COMPOSE_FILE) $(ENV_FILE)
 MVNW         := ./mvnw
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart ps logs clean build test verify
+.PHONY: help up up-all down restart ps logs clean build test verify
 
 help:  ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -17,8 +17,11 @@ help:  ## List available targets
 up:  ## Start infra and wait until every container is healthy
 	$(COMPOSE) up -d --wait
 
-down:  ## Stop infra (keeps data volumes)
-	$(COMPOSE) down
+up-all: build  ## Build JARs + images, start infra AND services (gateway on http://localhost:8080)
+	$(COMPOSE) --profile app up -d --build --wait
+
+down:  ## Stop everything (keeps data volumes)
+	$(COMPOSE) --profile app down
 
 restart: down up  ## Restart infra
 
@@ -29,7 +32,7 @@ logs:  ## Follow infra logs
 	$(COMPOSE) logs -f
 
 clean:  ## Stop infra AND delete data volumes (fresh DBs, queues, topics)
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile app down -v
 
 build:  ## Compile and package all modules, skipping tests
 	$(MVNW) -B -DskipTests package

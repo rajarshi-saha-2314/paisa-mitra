@@ -39,13 +39,16 @@ Java 21 · Spring Boot 4.1 · Spring Cloud 2025.1 · Spring Cloud AWS 4.2 · Pos
 
 ```bash
 cp .env.example .env     # optional: compose has local-dev defaults
-make up                  # Postgres, Redis, Artemis, LocalStack; waits until healthy
+make up                  # infra only: Postgres, Redis, Artemis, LocalStack; waits until healthy
+make up-all              # infra + identity, ledger, api-gateway (builds JARs and images first)
 make ps                  # check health
 make verify              # build + unit + integration tests (Testcontainers)
 make down                # stop (add `make clean` to also wipe data volumes)
 ```
 
 On Windows without make: `docker compose -f infra/docker-compose.yml up -d --wait` and `mvnw.cmd verify`.
+
+With `make up-all`, the **only** application entry point is the gateway at `http://localhost:8080`; identity and ledger are reachable only inside the Docker network. In the `dev` profile the first admin is `admin` / `admin-dev-password`, and OTP SMS texts appear in `docker logs pm-identity`.
 
 | Infra | Local address |
 |---|---|

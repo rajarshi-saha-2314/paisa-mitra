@@ -95,6 +95,80 @@ services:
       retries: 30
       start_period: 10s
 
+  # ---------------------------------------------------------------------------
+  # Application services (profile "app": `make up-all`). Built from JARs produced by `make build`.
+  # Only the gateway publishes a port; identity/ledger are reachable only on the compose network,
+  # so the gateway (which denies /internal/**) is the single way in.
+  # They run the `dev` profile: local defaults for secrets, OTPs logged, throwaway JWT key per restart.
+  # ---------------------------------------------------------------------------
+
+  identity-service:
+    profiles: ["app"]
+    build: ../identity-service
+    image: paisamitra/identity-service:dev
+    container_name: pm-identity
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  ledger-service:
+    profiles: ["app"]
+    build: ../ledger-service
+    image: paisamitra/ledger-service:dev
+    container_name: pm-ledger
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger}
+      IDENTITY_BASE_URL: http://identity-service:8081
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      identity-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  api-gateway:
+    profiles: ["app"]
+    build: ../api-gateway
+    image: paisamitra/api-gateway:dev
+    container_name: pm-gateway
+    environment:
+      REDIS_HOST: redis
+      IDENTITY_URI: http://identity-service:8081
+      LEDGER_URI: http://ledger-service:8082
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:8080:8080"   # Phase 7: ngrok tunnels to this port only
+    depends_on:
+      redis: { condition: service_healthy }
+      identity-service: { condition: service_healthy }
+      ledger-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
 volumes:
   pg-data:
   redis-data:
