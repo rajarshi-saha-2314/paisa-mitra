@@ -17,7 +17,7 @@
     <dependencies>
         <dependency>
             <groupId>com.paisamitra</groupId>
-            <artifactId>common-lib</artifactId>
+            <artifactId>common-web</artifactId>
         </dependency>
 
         <!-- Web + validation -->

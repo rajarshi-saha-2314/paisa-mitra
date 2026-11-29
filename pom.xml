@@ -26,6 +26,7 @@
 
     <modules>
         <module>common-lib</module>
+        <module>common-web</module>
         <module>api-gateway</module>
         <module>identity-service</module>
         <module>ledger-service</module>
@@ -54,6 +55,12 @@
             <dependency>
                 <groupId>com.paisamitra</groupId>
                 <artifactId>common-lib</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.paisamitra</groupId>
+                <artifactId>common-web</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

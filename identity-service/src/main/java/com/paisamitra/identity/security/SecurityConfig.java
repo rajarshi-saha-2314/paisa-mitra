@@ -1,7 +1,8 @@
 package com.paisamitra.identity.security;
 
-import com.paisamitra.common.security.JwtClaims;
 import com.paisamitra.identity.config.IdentityProperties;
+import com.paisamitra.common.web.security.JwtRoles;
+import com.paisamitra.common.web.security.ProblemDetailSecurityHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -13,7 +14,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
@@ -76,15 +76,9 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Maps the JWT {@code role} claim (e.g. "AGENT") to the Spring authority "ROLE_AGENT". */
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        var authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName(JwtClaims.ROLE);
-        authorities.setAuthorityPrefix("ROLE_");
-        var converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
-        return converter;
+        return JwtRoles.authenticationConverter();
     }
 
     /** BCrypt (cost 10): deliberately slow, salted hashing for passwords and MPINs. */

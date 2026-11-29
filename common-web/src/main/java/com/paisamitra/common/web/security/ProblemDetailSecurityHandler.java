@@ -1,4 +1,4 @@
-package com.paisamitra.identity.security;
+package com.paisamitra.common.web.security;
 
 import com.paisamitra.common.error.ErrorCode;
 import com.paisamitra.common.error.PaisaMitraException;
@@ -9,7 +9,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -17,7 +16,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * never sees them. We hand them to MVC's exception resolver, which routes them to
  * {@code GlobalExceptionHandler}: one error format for the whole service, no hand-written JSON.
  */
-@Component
+
 public class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private final HandlerExceptionResolver resolver;

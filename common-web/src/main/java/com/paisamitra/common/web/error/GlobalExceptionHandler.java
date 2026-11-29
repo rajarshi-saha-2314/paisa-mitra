@@ -1,4 +1,4 @@
-package com.paisamitra.identity.error;
+package com.paisamitra.common.web.error;
 
 import com.paisamitra.common.error.ErrorCode;
 import com.paisamitra.common.error.PaisaMitraException;
@@ -36,7 +36,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(PaisaMitraException.class)
     public ResponseEntity<ProblemDetail> handleBusiness(PaisaMitraException ex) {
-        return problem(ex.code(), ex.getMessage(), ex.properties());
+        ResponseEntity<ProblemDetail> response = problem(ex.code(), ex.getMessage(), ex.properties());
+        if (ex.code() == ErrorCode.IDEMPOTENCY_IN_PROGRESS || ex.code() == ErrorCode.CONCURRENT_UPDATE) {
+            // Tell clients when to retry (with the SAME Idempotency-Key).
+            return ResponseEntity.status(response.getStatusCode()).header(HttpHeaders.RETRY_AFTER, "1")
+                    .body(response.getBody());
+        }
+        return response;
     }
 
     @ExceptionHandler(AccessDeniedException.class)

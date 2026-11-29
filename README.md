@@ -30,7 +30,8 @@ Java 21 · Spring Boot 4.1 · Spring Cloud 2025.1 · Spring Cloud AWS 4.2 · Pos
 | `settlement-service` | 8084 | Spring Batch: reconciliation, settlement, commission payout |
 | `notification-service` | 8085 | SQS consumers: SMS, push, audit, low-float alerts |
 | `mock-billers` | 8090 | Fake biller APIs with adjustable chaos (latency / failures / unknowns) |
-| `common-lib` | – | Shared DTOs, events, errors |
+| `common-lib` | – | Shared DTOs, events, errors (plain Java) |
+| `common-web` | – | Shared Spring MVC plumbing: Problem Details errors, security error handler, JWT role mapping (auto-configured) |
 
 ## Running locally
 
