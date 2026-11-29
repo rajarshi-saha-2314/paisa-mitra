@@ -21,7 +21,15 @@ public record GatewayProperties(
         @NotBlank String jwtIssuer,
         @NotEmpty List<String> corsAllowedOrigins,
         @Valid @NotNull Rate userRate,
-        @Valid @NotNull Rate authRate) {
+        @Valid @NotNull Rate authRate,
+        @Valid @NotNull DemoChaos demoChaos) {
+
+    /**
+     * Demo-only route to mock-billers' chaos and report controls (the dashboard's Chaos panel). Off unless enabled,
+     * and even then OPS/ADMIN only: the mock has no auth of its own.
+     */
+    public record DemoChaos(boolean enabled, String mockBillersUri) {
+    }
 
     /** Token bucket: refills {@code replenishRate} tokens per second, holds at most {@code burstCapacity}. */
     public record Rate(@Min(1) int replenishRate, @Min(1) int burstCapacity) {

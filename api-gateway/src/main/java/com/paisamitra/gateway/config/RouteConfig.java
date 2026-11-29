@@ -32,7 +32,7 @@ public class RouteConfig {
         var authLimit = new RateLimitFilter(authLimiter, ipKey, "auth", problems);
         var userLimit = new RateLimitFilter(userLimiter, userKey, "user", problems);
 
-        return builder.routes()
+        var routes = builder.routes()
                 .route("identity-auth", r -> r.path("/api/v1/auth/**")
                         .filters(f -> f.filter(authLimit))
                         .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
@@ -63,7 +63,15 @@ public class RouteConfig {
                         .filters(f -> f.filter(userLimit))
                         .metadata(CONNECT_TIMEOUT_ATTR, CONNECT_TIMEOUT_MS)
                         .metadata(RESPONSE_TIMEOUT_ATTR, 60_000)   // manual batch runs can take a while
-                        .uri(props.settlementUri()))
-                .build();
+                        .uri(props.settlementUri()));
+        if (props.demoChaos().enabled()) {
+            routes.route("demo-chaos", r -> r.path("/api/v1/ops/chaos")
+                            .filters(f -> f.filter(userLimit).setPath("/chaos"))
+                            .uri(props.demoChaos().mockBillersUri()))
+                    .route("demo-report-config", r -> r.path("/api/v1/ops/report-config")
+                            .filters(f -> f.filter(userLimit).setPath("/reports/config"))
+                            .uri(props.demoChaos().mockBillersUri()));
+        }
+        return routes.build();
     }
 }

@@ -1,5 +1,10 @@
 package com.paisamitra.gateway.config;
 
+import com.paisamitra.common.security.JwtClaims;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
+
 import com.paisamitra.common.error.ErrorCode;
 import com.paisamitra.gateway.error.ProblemWriter;
 import org.springframework.context.annotation.Bean;
@@ -54,10 +59,22 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()   // CORS preflight
                         .pathMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
                         .pathMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/actuator/health").permitAll()
+                        // Demo chaos controls proxy to mock-billers, which has no auth: the edge is the only check.
+                        .pathMatchers("/api/v1/ops/**").hasAnyRole("OPS", "ADMIN")
                         .anyExchange().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()).authenticationEntryPoint(unauthenticated))
+                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roleConverter())).authenticationEntryPoint(unauthenticated))
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthenticated).accessDeniedHandler(denied))
                 .build();
+    }
+
+    /** The {@code role} claim becomes {@code ROLE_<role>} (used only by the edge rule for /api/v1/ops/**). */
+    static ReactiveJwtAuthenticationConverterAdapter roleConverter() {
+        JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();
+        roles.setAuthoritiesClaimName(JwtClaims.ROLE);
+        roles.setAuthorityPrefix("ROLE_");
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(roles);
+        return new ReactiveJwtAuthenticationConverterAdapter(converter);
     }
 
     @Bean
@@ -74,7 +91,8 @@ public class SecurityConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(props.corsAllowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
+        // ngrok-skip-browser-warning: the free ngrok tier otherwise answers browser requests with an HTML warning page.
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "ngrok-skip-browser-warning"));
         cors.setExposedHeaders(List.of("Location", "Retry-After", "Idempotent-Replayed"));
         cors.setAllowCredentials(false);
         cors.setMaxAge(Duration.ofHours(1));

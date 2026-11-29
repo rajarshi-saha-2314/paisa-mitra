@@ -14,6 +14,17 @@ Conventions for every service:
 - **Success** bodies are returned as-is (no envelope).
 - **Public** endpoints (`/api/**`, `/.well-known/**`) are reached through the api-gateway with `Authorization: Bearer <accessToken>`.
 - **Internal** endpoints (`/internal/**`) are service-to-service only. They require the `X-Internal-Token` header, and the **api-gateway explicitly denies `/internal/**`** (Phase 3, with a test).
+- **Browsers** (web dashboard): CORS allows only the origins in `CORS_ALLOWED_ORIGINS`, with request headers `Authorization`, `Content-Type`, `Idempotency-Key`, `ngrok-skip-browser-warning`. The ngrok header stops ngrok's free tier from answering API calls with its HTML warning page.
+- Other services' endpoints: ledger in [ledger-design.md §9](ledger-design.md), billers in [billpay-design.md](billpay-design.md), deployment in [deployment.md](deployment.md).
+
+### Demo-only: chaos controls (api-gateway → mock-billers, Phase 7)
+
+These exist only when `GATEWAY_DEMO_CHAOS=true` (on in the compose demo stack, off by default). mock-billers has no auth of its own, so the gateway checks the role at the edge.
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET/PUT | `/api/v1/ops/chaos` | OPS, ADMIN | `{latencyMs, failureRate, unavailableRate, timeoutRate, slowResponseMs, pendingMs}` (rates 0..1) |
+| GET/PUT | `/api/v1/ops/report-config` | OPS, ADMIN | `{dropRate, phantomCount, amountMismatchRate}` for the billers' daily settlement file |
 
 ---
 

@@ -33,3 +33,6 @@ paisamitra:
     auth-rate:
       replenish-rate: 1
       burst-capacity: 10
+    demo-chaos:
+      enabled: ${GATEWAY_DEMO_CHAOS:false}
+      mock-billers-uri: ${MOCK_BILLERS_URI:http://localhost:8090}

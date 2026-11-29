@@ -55,6 +55,7 @@ class GatewayIT {
     static final AtomicInteger LEDGER_HITS = new AtomicInteger();
     static final DisposableServer IDENTITY = stub("identity", IDENTITY_HITS);
     static final DisposableServer LEDGER = stub("ledger", LEDGER_HITS);
+    static final DisposableServer MOCK_BILLERS = stub("mock-billers", new AtomicInteger());
     static final RSAKey KEY;
 
     static {
@@ -81,6 +82,7 @@ class GatewayIT {
     static void stopStubs() {
         IDENTITY.disposeNow();
         LEDGER.disposeNow();
+        MOCK_BILLERS.disposeNow();
     }
 
     @DynamicPropertySource
@@ -90,6 +92,8 @@ class GatewayIT {
         r.add("paisamitra.gateway.identity-uri", () -> "http://localhost:" + IDENTITY.port());
         r.add("paisamitra.gateway.ledger-uri", () -> "http://localhost:" + LEDGER.port());
         r.add("paisamitra.gateway.cors-allowed-origins", () -> "http://localhost:5173");
+        r.add("paisamitra.gateway.demo-chaos.enabled", () -> "true");
+        r.add("paisamitra.gateway.demo-chaos.mock-billers-uri", () -> "http://localhost:" + MOCK_BILLERS.port());
     }
 
     @TestConfiguration
@@ -167,6 +171,22 @@ class GatewayIT {
     }
 
     @Test
+    void demoChaosControlsAreOpsOrAdminOnlyAndMapToMockBillers() {
+        web.put().uri("/api/v1/ops/chaos").header(HttpHeaders.AUTHORIZATION, "Bearer " + token("a", "ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+                .exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.service").isEqualTo("mock-billers").jsonPath("$.path").isEqualTo("/chaos");
+        web.get().uri("/api/v1/ops/report-config").header(HttpHeaders.AUTHORIZATION, "Bearer " + token("o", "OPS"))
+                .exchange().expectStatus().isOk().expectBody().jsonPath("$.path").isEqualTo("/reports/config");
+        for (String role : new String[]{"AGENT", "CUSTOMER"}) {
+            web.put().uri("/api/v1/ops/chaos").header(HttpHeaders.AUTHORIZATION, "Bearer " + token("x", role))
+                    .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"failureRate\":1}")
+                    .exchange().expectStatus().isForbidden().expectBody().jsonPath("$.code").isEqualTo("ACCESS_DENIED");
+        }
+        web.get().uri("/api/v1/ops/chaos").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void unknownPathsAreProblemDetails404() {
         web.get().uri("/api/v1/nope").header(HttpHeaders.AUTHORIZATION, "Bearer " + token("u", "AGENT")).exchange()
                 .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("NOT_FOUND");
@@ -177,7 +197,7 @@ class GatewayIT {
         web.options().uri("/api/v1/ledger/cash-ins")
                 .header("Origin", "http://localhost:5173")
                 .header("Access-Control-Request-Method", "POST")
-                .header("Access-Control-Request-Headers", "Authorization,Idempotency-Key")
+                .header("Access-Control-Request-Headers", "Authorization,Idempotency-Key,ngrok-skip-browser-warning")
                 .exchange().expectStatus().isOk()
                 .expectHeader().valueEquals("Access-Control-Allow-Origin", "http://localhost:5173");
         web.options().uri("/api/v1/ledger/cash-ins")
